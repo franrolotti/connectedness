@@ -44,7 +44,8 @@ def log_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
     if not prices.index.is_monotonic_increasing:
         prices = prices.sort_index()
     with np.errstate(divide="ignore", invalid="ignore"):
-        rets = np.log(prices).diff().dropna()
+        rets = np.log(prices.to_numpy())
+    rets = pd.DataFrame(rets, index=prices.index, columns=prices.columns).diff().dropna()
     if drop_inf:
         rets = rets.replace([np.inf, -np.inf], np.nan).dropna(how="any")
     rets = rets.copy()

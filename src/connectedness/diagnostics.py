@@ -35,7 +35,7 @@ def normality_report(
     if decision not in valid:
         raise ValueError(f"decision must be one of {valid}, got {decision!r}")
 
-    rows: list[dict[str, float | bool]] = []
+    rows: list[dict[str, float | bool | str]] = []
     for col in df.columns:
         x = df[col].dropna().to_numpy(dtype=np.float64)
         if x.size < 8:
@@ -48,7 +48,7 @@ def normality_report(
             sw_stat, sw_p = shapiro(x)
         else:
             sw_stat, sw_p = np.nan, np.nan
-        ad = anderson(x, dist="norm")
+        ad = anderson(x, dist="norm", method="interpolate")
 
         p_for_decision = {
             "jarque_bera": jb_p,

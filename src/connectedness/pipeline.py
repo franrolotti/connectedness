@@ -58,7 +58,9 @@ class SpilloverPipeline:
         self._transformed: dict[str, pd.DataFrame] = {}
         self._static: dict[str, SpilloverResult] = {}
         self._rolling: dict[str, pd.DataFrame] = {}
-        self._rolling_kwargs: dict | None = None
+        self._rolling_window: int | None = None
+        self._rolling_n_jobs: int = 1
+        self._rolling_progress: bool = False
 
     def compute_returns(self) -> SpilloverPipeline:
         self._rets = simple_returns(self._prices)
@@ -103,8 +105,12 @@ class SpilloverPipeline:
             self._static[name] = static_spillover(df, self._config)
         return self
 
-    def fit_rolling(self, window: int = 365, *, n_jobs: int = 1, progress: bool = False) -> SpilloverPipeline:
-        self._rolling_kwargs = {"window": window, "n_jobs": n_jobs, "progress": progress}
+    def fit_rolling(
+        self, window: int = 365, *, n_jobs: int = 1, progress: bool = False
+    ) -> SpilloverPipeline:
+        self._rolling_window = window
+        self._rolling_n_jobs = n_jobs
+        self._rolling_progress = progress
         return self
 
     def run(self) -> PipelineResult:
@@ -112,10 +118,16 @@ class SpilloverPipeline:
             self.compute_realized_measures()
         if not self._static:
             self.fit_static()
-        if self._rolling_kwargs is not None and not self._rolling:
+        if self._rolling_window is not None and not self._rolling:
             for name in self._measure_names:
                 df = self._transformed.get(name, self._measure(name))
-                self._rolling[name] = rolling_spillover(df, config=self._config, **self._rolling_kwargs)
+                self._rolling[name] = rolling_spillover(
+                    df,
+                    window=self._rolling_window,
+                    config=self._config,
+                    n_jobs=self._rolling_n_jobs,
+                    progress=self._rolling_progress,
+                )
         assert self._realized is not None
         return PipelineResult(
             measures=self._realized,

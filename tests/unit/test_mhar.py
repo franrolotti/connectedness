@@ -11,7 +11,9 @@ def test_build_lags_block_structure() -> None:
         index=pd.date_range("2024-01-01", periods=60),
     )
     out = build_lags(df, MHARConfig())
-    assert {*df.columns, "a_lag1", "b_lag1", "a_wavg", "b_wavg", "a_mavg", "b_mavg"} <= set(out.columns)
+    assert {*df.columns, "a_lag1", "b_lag1", "a_wavg", "b_wavg", "a_mavg", "b_mavg"} <= set(
+        out.columns
+    )
     assert len(out) == 60 - 30  # monthly_window dictates dropna depth
 
 

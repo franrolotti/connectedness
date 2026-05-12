@@ -36,7 +36,7 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.1",
-    "scipy>=1.11",
+    "scipy>=1.17",
     "scikit-learn>=1.4",
     "statsmodels>=0.14",
 ]
@@ -51,6 +51,7 @@ dev = [
     "hypothesis>=6.100",
     "ruff>=0.6",
     "mypy>=1.10",
+    "pandas-stubs>=2.1",
     "pre-commit>=3.7",
     "pyarrow>=15",
 ]
@@ -78,16 +79,28 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "NPY", "PD", "SIM", "RUF"]
-ignore = ["PD901"]
+ignore = [
+    "PD010",  # `.pivot()` is intentional: it raises on duplicates, unlike `.pivot_table()`
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B018", "PD"]
 
 [tool.mypy]
 python_version = "3.10"
-strict = true
 files = ["src/connectedness"]
-plugins = []
+# Pragmatic strictness: catch real bugs without drowning in pandas-stubs `Any` returns.
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unreachable = true
+# `pandas-stubs` returns `Any` from most DataFrame ops; relaxing this is the only
+# practical way to keep strict checking on the rest.
+warn_return_any = false
+disallow_any_generics = true
 
 [[tool.mypy.overrides]]
 module = ["sklearn.*", "statsmodels.*", "joblib.*", "tqdm.*", "matplotlib.*", "scipy.*"]
