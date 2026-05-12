@@ -61,9 +61,9 @@ docs = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/franciscorolotti/connectedness"
-Repository = "https://github.com/franciscorolotti/connectedness"
-Issues = "https://github.com/franciscorolotti/connectedness/issues"
+Homepage = "https://github.com/franrolotti/connectedness"
+Repository = "https://github.com/franrolotti/connectedness"
+Issues = "https://github.com/franrolotti/connectedness/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/connectedness"]

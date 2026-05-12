@@ -6,7 +6,7 @@ authors:
   - family-names: "Rolotti"
     given-names: "Francisco"
     affiliation: "EHU Euskal Herriko Unibertsitatea / University of the Basque Country (UPV/EHU)"
-repository-code: "https://github.com/franciscorolotti/connectedness"
+repository-code: "https://github.com/franrolotti/connectedness"
 license: MIT
 version: 0.1.0a0
 date-released: 2026-05-12

@@ -1,6 +1,6 @@
 site_name: connectedness
 site_description: Diebold-Yilmaz connectedness and volatility spillover indices in Python.
-repo_url: https://github.com/franciscorolotti/connectedness
+repo_url: https://github.com/franrolotti/connectedness
 edit_uri: edit/main/docs/
 
 theme:

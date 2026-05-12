@@ -19,4 +19,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Static and rolling-window Diebold-Yilmaz spillover indices.
 - `SpilloverPipeline` orchestrator.
 
-[Unreleased]: https://github.com/franciscorolotti/connectedness/compare/HEAD...HEAD
+[Unreleased]: https://github.com/franrolotti/connectedness/compare/HEAD...HEAD

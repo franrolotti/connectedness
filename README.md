@@ -72,7 +72,7 @@ net spillover indices.
   author  = {Rolotti, Francisco},
   title   = {connectedness: Diebold-Yilmaz spillover indices in Python},
   year    = {2026},
-  url     = {https://github.com/franciscorolotti/connectedness}
+  url     = {https://github.com/franrolotti/connectedness}
 }
 ```
 
