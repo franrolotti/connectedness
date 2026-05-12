@@ -1,0 +1,54 @@
+site_name: connectedness
+site_description: Diebold-Yilmaz connectedness and volatility spillover indices in Python.
+repo_url: https://github.com/franciscorolotti/connectedness
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.expand
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: indigo
+    - scheme: slate
+      primary: indigo
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            show_source: false
+            show_signature_annotations: true
+            separate_signature: true
+            docstring_style: numpy
+
+nav:
+  - Home: index.md
+  - Methodology: methodology.md
+  - API:
+      - returns: api/returns.md
+      - realized: api/realized.md
+      - diagnostics: api/diagnostics.md
+      - transforms: api/transforms.md
+      - mhar: api/mhar.md
+      - fevd: api/fevd.md
+      - spillover: api/spillover.md
+      - pipeline: api/pipeline.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+extra_javascript:
+  - https://polyfill.io/v3/polyfill.min.js?features=es6
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

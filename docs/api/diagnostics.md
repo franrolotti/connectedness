@@ -1,0 +1,3 @@
+# diagnostics
+
+::: connectedness.diagnostics

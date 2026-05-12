@@ -1,0 +1,45 @@
+# connectedness
+
+`connectedness` is a Python package for measuring **volatility spillovers**
+and **connectedness** across asset markets following Diebold and Yilmaz (2012),
+with the Koop-Pesaran-Shin generalized variance decomposition and a
+mixed-frequency HAR (MHAR) reduced-form dynamics.
+
+## What it does
+
+Starting from a panel of (intraday) asset prices, it computes:
+
+1. **Returns** — simple or log.
+2. **Realized measures** — daily realized covariance `ReCov`, positive and
+   negative semicovariances `ReCov⁺` / `ReCov⁻`, and the diagonal `ReVar`.
+3. **Diagnostics** — Jarque-Bera, Shapiro-Wilk, D'Agostino K², Anderson-Darling.
+4. **PIT transform** — empirical CDF → inverse normal, optionally applied
+   only to series whose normality is rejected.
+5. **MHAR-LASSO** — daily/weekly/monthly lag design + `MultiTaskLassoCV`.
+6. **Spillovers** — generalized FEVD, total spillover index (TSI),
+   directional FROM / TO, NET, and rolling-window variants.
+
+## Quickstart
+
+```python
+import pandas as pd
+from connectedness import SpilloverPipeline
+
+prices = pd.read_parquet("prices.parquet")  # wide: time × markets
+
+result = (
+    SpilloverPipeline(prices)
+    .compute_returns()
+    .compute_realized_measures()
+    .auto_pit()
+    .fit_static()
+    .fit_rolling(window=365)
+    .run()
+)
+
+result.static["revar"].tsi          # static TSI for realized variance
+result.rolling["revar"].head()      # rolling TSI time series
+```
+
+See **[Methodology](methodology.md)** for the formal definitions and the
+**API** section for module-level docs.

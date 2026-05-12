@@ -1,0 +1,128 @@
+"""High-level orchestration: prices → realized measures → PIT → spillovers."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+import pandas as pd
+
+from .diagnostics import normality_report
+from .mhar import MHARConfig
+from .realized import RealizedMeasures, compute_realized_measures
+from .returns import simple_returns
+from .spillover import SpilloverResult, rolling_spillover, static_spillover
+from .transforms import pit_transform
+
+Measure = Literal["revar", "recov", "recov_pos", "recov_neg"]
+
+
+@dataclass(frozen=True)
+class PipelineResult:
+    """Bundle of pipeline outputs."""
+
+    measures: RealizedMeasures
+    transformed: dict[str, pd.DataFrame]
+    static: dict[str, SpilloverResult]
+    rolling: dict[str, pd.DataFrame]
+
+
+class SpilloverPipeline:
+    """Chained, sklearn-style orchestrator for the full spillover workflow.
+
+    Example
+    -------
+    >>> result = (
+    ...     SpilloverPipeline(prices)
+    ...     .compute_returns()
+    ...     .compute_realized_measures()
+    ...     .auto_pit()
+    ...     .fit_static()
+    ...     .fit_rolling(window=365)
+    ...     .run()
+    ... )
+    """
+
+    def __init__(
+        self,
+        prices: pd.DataFrame,
+        *,
+        measures: tuple[Measure, ...] = ("revar", "recov", "recov_pos", "recov_neg"),
+        config: MHARConfig | None = None,
+    ) -> None:
+        self._prices = prices
+        self._measure_names: tuple[Measure, ...] = measures
+        self._config = config or MHARConfig()
+        self._rets: pd.DataFrame | None = None
+        self._realized: RealizedMeasures | None = None
+        self._transformed: dict[str, pd.DataFrame] = {}
+        self._static: dict[str, SpilloverResult] = {}
+        self._rolling: dict[str, pd.DataFrame] = {}
+        self._rolling_kwargs: dict | None = None
+
+    def compute_returns(self) -> SpilloverPipeline:
+        self._rets = simple_returns(self._prices)
+        return self
+
+    def compute_realized_measures(self) -> SpilloverPipeline:
+        if self._rets is None:
+            self.compute_returns()
+        assert self._rets is not None
+        self._realized = compute_realized_measures(self._rets)
+        return self
+
+    def _measure(self, name: Measure) -> pd.DataFrame:
+        if self._realized is None:
+            self.compute_realized_measures()
+        assert self._realized is not None
+        return getattr(self._realized, name)
+
+    def auto_pit(self, *, alpha: float = 0.05, test: str = "jarque_bera") -> SpilloverPipeline:
+        """Apply PIT only to measures whose normality is rejected at level ``alpha``."""
+        for name in self._measure_names:
+            df = self._measure(name)
+            report = normality_report(df, alpha=alpha, decision=test)
+            to_transform = report.index[report["should_pit"]].tolist()
+            if not to_transform:
+                self._transformed[name] = df
+                continue
+            transformed = df.copy()
+            transformed[to_transform] = pit_transform(df[to_transform])
+            self._transformed[name] = transformed
+        return self
+
+    def force_pit(self) -> SpilloverPipeline:
+        """Apply PIT unconditionally to every column of every measure."""
+        for name in self._measure_names:
+            self._transformed[name] = pit_transform(self._measure(name))
+        return self
+
+    def fit_static(self) -> SpilloverPipeline:
+        for name in self._measure_names:
+            df = self._transformed.get(name, self._measure(name))
+            self._static[name] = static_spillover(df, self._config)
+        return self
+
+    def fit_rolling(self, window: int = 365, *, n_jobs: int = 1, progress: bool = False) -> SpilloverPipeline:
+        self._rolling_kwargs = {"window": window, "n_jobs": n_jobs, "progress": progress}
+        return self
+
+    def run(self) -> PipelineResult:
+        if self._realized is None:
+            self.compute_realized_measures()
+        if not self._static:
+            self.fit_static()
+        if self._rolling_kwargs is not None and not self._rolling:
+            for name in self._measure_names:
+                df = self._transformed.get(name, self._measure(name))
+                self._rolling[name] = rolling_spillover(df, config=self._config, **self._rolling_kwargs)
+        assert self._realized is not None
+        return PipelineResult(
+            measures=self._realized,
+            transformed=dict(self._transformed),
+            static=dict(self._static),
+            rolling=dict(self._rolling),
+        )
+
+
+__all__ = ["PipelineResult", "SpilloverPipeline"]
