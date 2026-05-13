@@ -8,9 +8,13 @@ import numpy as np
 import pandas as pd
 
 
-def _stack_daily(rets: pd.DataFrame) -> tuple[pd.DatetimeIndex, list[str], dict[pd.Timestamp, np.ndarray]]:
+def _stack_daily(
+    rets: pd.DataFrame,
+) -> tuple[pd.DatetimeIndex, list[str], dict[pd.Timestamp, np.ndarray]]:
     if "date" not in rets.columns:
-        raise ValueError("`rets` must contain a 'date' column; see `connectedness.returns.simple_returns`.")
+        raise ValueError(
+            "`rets` must contain a 'date' column; see `connectedness.returns.simple_returns`."
+        )
     value_cols = [c for c in rets.columns if c != "date"]
     blocks: dict[pd.Timestamp, np.ndarray] = {}
     for day, grp in rets.groupby("date", sort=True):

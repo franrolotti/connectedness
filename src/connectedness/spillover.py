@@ -62,9 +62,9 @@ def _spillover_table(
 ) -> pd.DataFrame:
     spill_mat = theta_normalized * 100.0
     tbl = pd.DataFrame(spill_mat, index=names, columns=names)
-    tbl["Directional FROM others"] = from_.values
-    tbl.loc["Directional TO others"] = [*to_.values, float(to_.sum())]
-    tbl.loc["NET Directional"] = [*net_.values, np.nan]
+    tbl["Directional FROM others"] = from_.to_numpy()
+    tbl.loc["Directional TO others"] = [*to_.to_numpy(), float(to_.sum())]
+    tbl.loc["NET Directional"] = [*net_.to_numpy(), np.nan]
     return tbl
 
 
@@ -162,7 +162,8 @@ def rolling_spillover(
             from joblib import Parallel, delayed
         except ImportError as exc:  # pragma: no cover
             raise ImportError(
-                "joblib is required for n_jobs != 1; install with `pip install connectedness[parallel]`"
+                "joblib is required for n_jobs != 1; "
+                "install with `pip install connectedness[parallel]`"
             ) from exc
         results = Parallel(n_jobs=n_jobs)(delayed(one_window)(s) for s in iterator)
 

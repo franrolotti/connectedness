@@ -78,7 +78,6 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "NPY", "PD", "SIM", "RUF"]
-ignore = ["PD901"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B018", "PD"]
@@ -90,7 +89,7 @@ files = ["src/connectedness"]
 plugins = []
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "statsmodels.*", "joblib.*", "tqdm.*", "matplotlib.*", "scipy.*"]
+module = ["pandas.*", "sklearn.*", "statsmodels.*", "joblib.*", "tqdm.*", "matplotlib.*", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

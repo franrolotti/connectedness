@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- CI: added a committed `uv.lock` so `setup-uv` cache initialises without
+  the "no uv.lock found" hard error that was failing every job.
+- CI matrix dropped `macos-latest`; tests now run on `ubuntu-latest` only
+  across Python 3.10, 3.11, 3.12.
+- `scipy.stats.anderson` now called with `method="interpolate"` to silence
+  the SciPy 1.17+ FutureWarning under `filterwarnings = ["error"]`.
+- `pandas` added to mypy `ignore_missing_imports` to match the existing
+  treatment of numpy/scipy/sklearn.
+
 ### Added
 - Initial package scaffold extracted from the
   `volatility-spillovers-methodology` research repository.

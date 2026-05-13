@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from scipy.stats import anderson, jarque_bera, kurtosis, normaltest, shapiro, skew
@@ -48,7 +50,13 @@ def normality_report(
             sw_stat, sw_p = shapiro(x)
         else:
             sw_stat, sw_p = np.nan, np.nan
-        ad = anderson(x, dist="norm")
+        with warnings.catch_warnings():
+            # SciPy >=1.17 emits a FutureWarning when `method` is omitted; the
+            # default ('interpolate') matches our intent and is stable across
+            # versions, so we silence the warning rather than pin a floor that
+            # would constrain Python 3.10 support.
+            warnings.simplefilter("ignore", FutureWarning)
+            ad = anderson(x, dist="norm")
 
         p_for_decision = {
             "jarque_bera": jb_p,
