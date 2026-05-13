@@ -15,9 +15,7 @@ def test_simple_returns_has_date_column(intraday_prices: pd.DataFrame) -> None:
 def test_simple_returns_matches_diff(intraday_prices: pd.DataFrame) -> None:
     rets = simple_returns(intraday_prices)
     expected = intraday_prices.diff().dropna()
-    np.testing.assert_allclose(
-        rets[expected.columns].to_numpy(), expected.to_numpy()
-    )
+    np.testing.assert_allclose(rets[expected.columns].to_numpy(), expected.to_numpy())
 
 
 def test_log_returns_drops_inf(intraday_prices: pd.DataFrame) -> None:

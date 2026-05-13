@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, TypedDict
 
 import pandas as pd
 
@@ -15,6 +15,12 @@ from .spillover import SpilloverResult, rolling_spillover, static_spillover
 from .transforms import pit_transform
 
 Measure = Literal["revar", "recov", "recov_pos", "recov_neg"]
+
+
+class _RollingKwargs(TypedDict):
+    window: int
+    n_jobs: int
+    progress: bool
 
 
 @dataclass(frozen=True)
@@ -58,7 +64,7 @@ class SpilloverPipeline:
         self._transformed: dict[str, pd.DataFrame] = {}
         self._static: dict[str, SpilloverResult] = {}
         self._rolling: dict[str, pd.DataFrame] = {}
-        self._rolling_kwargs: dict | None = None
+        self._rolling_kwargs: _RollingKwargs | None = None
 
     def compute_returns(self) -> SpilloverPipeline:
         self._rets = simple_returns(self._prices)
@@ -103,7 +109,13 @@ class SpilloverPipeline:
             self._static[name] = static_spillover(df, self._config)
         return self
 
-    def fit_rolling(self, window: int = 365, *, n_jobs: int = 1, progress: bool = False) -> SpilloverPipeline:
+    def fit_rolling(
+        self,
+        window: int = 365,
+        *,
+        n_jobs: int = 1,
+        progress: bool = False,
+    ) -> SpilloverPipeline:
         self._rolling_kwargs = {"window": window, "n_jobs": n_jobs, "progress": progress}
         return self
 
@@ -115,7 +127,9 @@ class SpilloverPipeline:
         if self._rolling_kwargs is not None and not self._rolling:
             for name in self._measure_names:
                 df = self._transformed.get(name, self._measure(name))
-                self._rolling[name] = rolling_spillover(df, config=self._config, **self._rolling_kwargs)
+                self._rolling[name] = rolling_spillover(
+                    df, config=self._config, **self._rolling_kwargs
+                )
         assert self._realized is not None
         return PipelineResult(
             measures=self._realized,

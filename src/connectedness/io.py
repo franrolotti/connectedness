@@ -41,12 +41,11 @@ def pivot_to_wide(
     asset_col: str = "asset",
     price_col: str = "price",
 ) -> pd.DataFrame:
-    """Pivot a long-format price DataFrame to a wide ``index=time × columns=asset`` table."""
-    return (
-        df.sort_values([asset_col, time_col])
-        .pivot(index=time_col, columns=asset_col, values=price_col)
-        .sort_index()
-    )
+    """Pivot a long-format price DataFrame to a wide (rows=time, cols=asset) table."""
+    sorted_df = df.sort_values([asset_col, time_col])
+    return sorted_df.pivot(  # noqa: PD010
+        index=time_col, columns=asset_col, values=price_col
+    ).sort_index()
 
 
 __all__ = ["load_long_prices", "pivot_to_wide"]

@@ -48,7 +48,7 @@ def normality_report(
             sw_stat, sw_p = shapiro(x)
         else:
             sw_stat, sw_p = np.nan, np.nan
-        ad = anderson(x, dist="norm")
+        ad = anderson(x, dist="norm", method="interpolate")
 
         p_for_decision = {
             "jarque_bera": jb_p,
