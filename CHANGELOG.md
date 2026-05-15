@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0a0] - 2026-05-15
+
 ### Changed
 - CI: added a committed `uv.lock` so `setup-uv` cache initialises without
   the "no uv.lock found" hard error that was failing every job.
@@ -29,4 +31,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Static and rolling-window Diebold-Yilmaz spillover indices.
 - `SpilloverPipeline` orchestrator.
 
-[Unreleased]: https://github.com/franrolotti/connectedness/compare/HEAD...HEAD
+[Unreleased]: https://github.com/franrolotti/connectedness/compare/v0.1.0a0...HEAD
+[0.1.0a0]: https://github.com/franrolotti/connectedness/releases/tag/v0.1.0a0
