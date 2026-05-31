@@ -42,11 +42,16 @@ class SpilloverPipeline:
     ...     SpilloverPipeline(prices)
     ...     .compute_returns()
     ...     .compute_realized_measures()
-    ...     .auto_pit()
+    ...     .force_pit()
     ...     .fit_static()
     ...     .fit_rolling(window=365)
     ...     .run()
     ... )
+
+    If no PIT method is called before ``fit_static``/``run``, the pipeline
+    applies :meth:`force_pit` automatically. This matches Chanatásig-Niza,
+    Ciarreta and Zárraga (2022), who PIT every realized series. Use
+    :meth:`auto_pit` to opt in to the selective variant.
     """
 
     def __init__(
@@ -104,6 +109,8 @@ class SpilloverPipeline:
         return self
 
     def fit_static(self) -> SpilloverPipeline:
+        if not self._transformed:
+            self.force_pit()
         for name in self._measure_names:
             df = self._transformed.get(name, self._measure(name))
             self._static[name] = static_spillover(df, self._config)
@@ -122,6 +129,8 @@ class SpilloverPipeline:
     def run(self) -> PipelineResult:
         if self._realized is None:
             self.compute_realized_measures()
+        if not self._transformed:
+            self.force_pit()
         if not self._static:
             self.fit_static()
         if self._rolling_kwargs is not None and not self._rolling:

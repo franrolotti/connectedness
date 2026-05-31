@@ -152,7 +152,7 @@ def fit_mhar_fixed_alpha(
     bd, bw, bm = np.split(model.coef_, 3, axis=1)
     phi1 = bd + bw / cfg.weekly_window + bm / cfg.monthly_window
     residuals = Y - (X @ model.coef_.T + model.intercept_)
-    sigma = np.cov(residuals.T)
+    sigma = residuals.T @ residuals / residuals.shape[0]
     return MHARFit(
         phi1=phi1,
         coef=model.coef_,
