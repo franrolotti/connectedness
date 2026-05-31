@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0a2] - 2026-05-31
+
+### Fixed
+- `fit_mhar_fixed_alpha` now estimates the residual covariance as
+  `residuals.T @ residuals / T` (uncentered, no ddof), matching
+  `fit_mhar` and Chanatásig-Niza, Ciarreta & Zárraga (2022). Rolling
+  and static spillovers now share the same Σ definition.
+
+### Changed
+- `SpilloverPipeline.fit_static` and `.run()` auto-apply `force_pit`
+  when no PIT method was called explicitly, matching the paper's
+  default of PIT-transforming every realized series. `auto_pit`
+  remains available as an opt-in.
+
 ## [0.1.0a0] - 2026-05-15
 
 ### Changed
