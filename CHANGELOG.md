@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `horizon` argument (forecast horizon *H* of the generalized FEVD) for
+  `static_spillover`, `rolling_spillover` and `SpilloverPipeline`.
+  Default `DEFAULT_HORIZON = 10`, as in Diebold and Yilmaz (2012).
+- `mhar_var_coefficients`: maps the MHAR daily/weekly/monthly blocks to the
+  lag matrices `A_1, ..., A_30` of the implied restricted VAR(30).
+- `ma_coefficients`: VAR(p) moving-average recursion `Psi_0, ..., Psi_{H-1}`.
+- `fevd_from_fit`: generalized FEVD of an `MHARFit` at horizon *H*.
+- `MHARFit.var_coefs` and `SpilloverResult.horizon` fields.
+
+### Changed
+- **Breaking (numerical):** spillover indices are now computed from the MA
+  representation of the full implied VAR(30) at horizon *H* = 10. Earlier
+  versions used `[I, Phi_1]`, i.e. *H* = 2 with only the first lag. Pass
+  `horizon=2` to reproduce 0.1.x results exactly.
+- `generalized_vd` is vectorized and validates the shapes of its inputs.
+- **Breaking (API):** `MHARFit` gains a required `var_coefs` field (second
+  position) and `SpilloverResult` a required `horizon` field. Only code that
+  constructs these dataclasses directly is affected.
+
+### Fixed
+- `SpilloverResult.theta` now holds the raw KPS decomposition; it was
+  previously a copy of `theta_normalized`.
+- Removed the `polyfill.io` script from the docs configuration (compromised
+  CDN).
+
 ## [0.1.0a2] - 2026-05-31
 
 ### Fixed

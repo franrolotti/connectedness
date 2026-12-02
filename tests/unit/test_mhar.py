@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
+import pytest
 
-from connectedness import MHARConfig, build_lags, fit_mhar
+from connectedness import MHARConfig, build_lags, fit_mhar, mhar_var_coefficients
 
 
 def test_build_lags_block_structure() -> None:
@@ -26,3 +28,62 @@ def test_fit_mhar_returns_phi1_with_correct_shape(daily_normal_panel: pd.DataFra
     assert fit.phi1.shape == (n, n)
     assert fit.sigma.shape == (n, n)
     assert fit.alpha > 0
+
+
+def test_var_coefficients_block_structure() -> None:
+    rng = np.random.default_rng(0)
+    n = 3
+    coef = rng.normal(size=(n, 3 * n))
+    bd, bw, bm = np.split(coef, 3, axis=1)
+    a = mhar_var_coefficients(coef, MHARConfig())
+    assert a.shape == (30, n, n)
+    np.testing.assert_allclose(a[0], bd + bw / 7 + bm / 30)
+    for j in range(1, 7):
+        np.testing.assert_allclose(a[j], bw / 7 + bm / 30)
+    for j in range(7, 30):
+        np.testing.assert_allclose(a[j], bm / 30)
+    np.testing.assert_allclose(a.sum(axis=0), bd + bw + bm)
+
+
+def test_var_coefficients_respect_daily_lag_offset() -> None:
+    rng = np.random.default_rng(1)
+    cfg = MHARConfig(daily_lag=2, weekly_window=5, monthly_window=22)
+    coef = rng.normal(size=(2, 6))
+    a = mhar_var_coefficients(coef, cfg)
+    assert a.shape == (2 + 22 - 1, 2, 2)
+    np.testing.assert_array_equal(a[0], np.zeros((2, 2)))
+
+
+@pytest.mark.parametrize(
+    "cfg",
+    [MHARConfig(), MHARConfig(daily_lag=2, weekly_window=5, monthly_window=22)],
+)
+def test_var_representation_reproduces_mhar_fitted_values(cfg: MHARConfig) -> None:
+    """sum_j A_j y_{t-j} must equal the MHAR design-matrix prediction."""
+    rng = np.random.default_rng(2)
+    n, t = 3, 120
+    df = pd.DataFrame(rng.normal(size=(t, n)), columns=list("abc"))
+    coef = rng.normal(size=(n, 3 * n))
+    xy = build_lags(df, cfg)
+    x = xy.drop(columns=df.columns).to_numpy()
+    mhar_pred = x @ coef.T
+
+    a = mhar_var_coefficients(coef, cfg)
+    y = df.to_numpy()
+    var_pred = np.stack([sum(a[j] @ y[i - j - 1] for j in range(a.shape[0])) for i in xy.index])
+    np.testing.assert_allclose(var_pred, mhar_pred, atol=1e-12)
+
+
+def test_var_coefficients_rejects_bad_shape() -> None:
+    with pytest.raises(ValueError, match="3N"):
+        mhar_var_coefficients(np.zeros((3, 6)))
+
+
+def test_fit_exposes_var_coefs(daily_normal_panel: pd.DataFrame) -> None:
+    cfg = MHARConfig.fast_preset()
+    xy = build_lags(daily_normal_panel, cfg)
+    x = xy.drop(columns=daily_normal_panel.columns).to_numpy()
+    y = xy[daily_normal_panel.columns].to_numpy()
+    fit = fit_mhar(x, y, cfg)
+    np.testing.assert_array_equal(fit.phi1, fit.var_coefs[0])
+    np.testing.assert_allclose(fit.var_coefs, mhar_var_coefficients(fit.coef, cfg))

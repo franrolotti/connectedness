@@ -86,15 +86,98 @@ def build_lags(df: pd.DataFrame, config: MHARConfig | None = None) -> pd.DataFra
     return pd.concat([df, lag, wavg, mavg], axis=1).dropna()
 
 
+def mhar_var_coefficients(
+    coef: NDArray[np.float64],
+    config: MHARConfig | None = None,
+) -> NDArray[np.float64]:
+    r"""Map MHAR coefficient blocks to the lag matrices of the implied VAR(p).
+
+    The MHAR model is a restricted VAR in levels. With daily lag :math:`d`,
+    weekly window :math:`w` and monthly window :math:`m` (see
+    :func:`build_lags`), the coefficient on :math:`y_{t-j}` is
+
+    .. math::
+        A_j = B_d\,\mathbb{1}[j = d]
+            + \tfrac{1}{w} B_w\,\mathbb{1}[d \le j < d + w]
+            + \tfrac{1}{m} B_m\,\mathbb{1}[d \le j < d + m],
+
+    for :math:`j = 1, \dots, p` with :math:`p = d + \max(w, m) - 1`.
+
+    Parameters
+    ----------
+    coef
+        Coefficient matrix of shape ``(N, 3N)`` ordered as the daily, weekly
+        and monthly blocks produced by :func:`build_lags`.
+    config
+        MHAR configuration holding the lag/window lengths.
+
+    Returns
+    -------
+    np.ndarray
+        Array of shape ``(p, N, N)``; element ``[j - 1]`` is :math:`A_j`.
+    """
+    cfg = config or MHARConfig()
+    coef = np.asarray(coef, dtype=np.float64)
+    n = coef.shape[0]
+    if coef.shape != (n, 3 * n):
+        raise ValueError(f"coef must have shape (N, 3N), got {coef.shape}")
+    bd, bw, bm = np.split(coef, 3, axis=1)
+    d, w, m = cfg.daily_lag, cfg.weekly_window, cfg.monthly_window
+    p = d + max(w, m) - 1
+    var_coefs = np.zeros((p, n, n), dtype=np.float64)
+    var_coefs[d - 1] += bd
+    var_coefs[d - 1 : d - 1 + w] += bw / w
+    var_coefs[d - 1 : d - 1 + m] += bm / m
+    return var_coefs
+
+
 @dataclass(frozen=True)
 class MHARFit:
-    """Result of a single MHAR-LASSO fit."""
+    """Result of a single MHAR-LASSO fit.
+
+    Attributes
+    ----------
+    phi1
+        Coefficient on the first lag of the implied VAR, ``var_coefs[0]``
+        (equal to ``B_d + B_w / w + B_m / m`` with the default ``daily_lag=1``).
+    var_coefs
+        Lag matrices ``A_1, ..., A_p`` of the implied VAR(p), shape
+        ``(p, N, N)``; see :func:`mhar_var_coefficients`.
+    coef, intercept
+        Raw LASSO coefficients ``(N, 3N)`` and intercepts ``(N,)``.
+    sigma
+        Residual covariance ``U'U / T``.
+    alpha
+        LASSO penalty used.
+    """
 
     phi1: NDArray[np.float64]
+    var_coefs: NDArray[np.float64]
     coef: NDArray[np.float64]
     intercept: NDArray[np.float64]
     sigma: NDArray[np.float64]
     alpha: float
+
+
+def _make_fit(
+    X: NDArray[np.float64],
+    Y: NDArray[np.float64],
+    coef: NDArray[np.float64],
+    intercept: NDArray[np.float64],
+    alpha: float,
+    cfg: MHARConfig,
+) -> MHARFit:
+    var_coefs = mhar_var_coefficients(coef, cfg)
+    residuals = Y - (X @ coef.T + intercept)
+    sigma = residuals.T @ residuals / residuals.shape[0]
+    return MHARFit(
+        phi1=var_coefs[0],
+        var_coefs=var_coefs,
+        coef=coef,
+        intercept=intercept,
+        sigma=sigma,
+        alpha=alpha,
+    )
 
 
 def fit_mhar(
@@ -102,11 +185,10 @@ def fit_mhar(
     Y: NDArray[np.float64],
     config: MHARConfig | None = None,
 ) -> MHARFit:
-    """Fit MultiTaskLassoCV to MHAR lags and return the VAR(1)-equivalent ``Phi_1``.
+    """Fit MultiTaskLassoCV to the MHAR design and return the implied VAR.
 
-    The reduced-form one-step companion matrix is
-    ``Phi_1 = B_d + B_w / weekly_window + B_m / monthly_window``,
-    obtained by collapsing the daily / weekly / monthly coefficient blocks.
+    The daily / weekly / monthly coefficient blocks are mapped to the lag
+    matrices of the restricted VAR(p) via :func:`mhar_var_coefficients`.
     """
     cfg = config or MHARConfig()
     cv = KFold(n_splits=cfg.cv_folds, shuffle=True, random_state=cfg.seed)
@@ -118,18 +200,7 @@ def fit_mhar(
         random_state=cfg.seed,
         n_jobs=cfg.n_jobs,
     ).fit(X, Y)
-
-    bd, bw, bm = np.split(model.coef_, 3, axis=1)
-    phi1 = bd + bw / cfg.weekly_window + bm / cfg.monthly_window
-    residuals = Y - (X @ model.coef_.T + model.intercept_)
-    sigma = residuals.T @ residuals / residuals.shape[0]
-    return MHARFit(
-        phi1=phi1,
-        coef=model.coef_,
-        intercept=model.intercept_,
-        sigma=sigma,
-        alpha=float(model.alpha_),
-    )
+    return _make_fit(X, Y, model.coef_, model.intercept_, float(model.alpha_), cfg)
 
 
 def fit_mhar_fixed_alpha(
@@ -149,17 +220,7 @@ def fit_mhar_fixed_alpha(
         max_iter=cfg.max_iter,
         tol=cfg.tol,
     ).fit(X, Y)
-    bd, bw, bm = np.split(model.coef_, 3, axis=1)
-    phi1 = bd + bw / cfg.weekly_window + bm / cfg.monthly_window
-    residuals = Y - (X @ model.coef_.T + model.intercept_)
-    sigma = residuals.T @ residuals / residuals.shape[0]
-    return MHARFit(
-        phi1=phi1,
-        coef=model.coef_,
-        intercept=model.intercept_,
-        sigma=sigma,
-        alpha=alpha,
-    )
+    return _make_fit(X, Y, model.coef_, model.intercept_, alpha, cfg)
 
 
 __all__ = [
@@ -169,4 +230,5 @@ __all__ = [
     "build_lags",
     "fit_mhar",
     "fit_mhar_fixed_alpha",
+    "mhar_var_coefficients",
 ]

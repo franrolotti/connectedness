@@ -11,7 +11,13 @@ from .diagnostics import normality_report
 from .mhar import MHARConfig
 from .realized import RealizedMeasures, compute_realized_measures
 from .returns import simple_returns
-from .spillover import SpilloverResult, rolling_spillover, static_spillover
+from .spillover import (
+    DEFAULT_HORIZON,
+    SpilloverResult,
+    check_horizon,
+    rolling_spillover,
+    static_spillover,
+)
 from .transforms import pit_transform
 
 Measure = Literal["revar", "recov", "recov_pos", "recov_neg"]
@@ -52,6 +58,10 @@ class SpilloverPipeline:
     applies :meth:`force_pit` automatically. This matches Chanatásig-Niza,
     Ciarreta and Zárraga (2022), who PIT every realized series. Use
     :meth:`auto_pit` to opt in to the selective variant.
+
+    ``horizon`` sets the forecast horizon of the generalized FEVD used by
+    both the static and rolling indices (default 10, as in Diebold and
+    Yilmaz 2012).
     """
 
     def __init__(
@@ -60,8 +70,11 @@ class SpilloverPipeline:
         *,
         measures: tuple[Measure, ...] = ("revar", "recov", "recov_pos", "recov_neg"),
         config: MHARConfig | None = None,
+        horizon: int = DEFAULT_HORIZON,
     ) -> None:
+        check_horizon(horizon)
         self._prices = prices
+        self._horizon = horizon
         self._measure_names: tuple[Measure, ...] = measures
         self._config = config or MHARConfig()
         self._rets: pd.DataFrame | None = None
@@ -113,7 +126,7 @@ class SpilloverPipeline:
             self.force_pit()
         for name in self._measure_names:
             df = self._transformed.get(name, self._measure(name))
-            self._static[name] = static_spillover(df, self._config)
+            self._static[name] = static_spillover(df, self._config, horizon=self._horizon)
         return self
 
     def fit_rolling(
@@ -137,7 +150,7 @@ class SpilloverPipeline:
             for name in self._measure_names:
                 df = self._transformed.get(name, self._measure(name))
                 self._rolling[name] = rolling_spillover(
-                    df, config=self._config, **self._rolling_kwargs
+                    df, config=self._config, horizon=self._horizon, **self._rolling_kwargs
                 )
         assert self._realized is not None
         return PipelineResult(

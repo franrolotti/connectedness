@@ -5,9 +5,16 @@ from __future__ import annotations
 from importlib.metadata import PackageNotFoundError, version
 
 from .diagnostics import needs_pit, normality_report
-from .fevd import generalized_vd
+from .fevd import generalized_vd, ma_coefficients
 from .io import load_long_prices, pivot_to_wide
-from .mhar import MHARConfig, MHARFit, build_lags, fit_mhar, fit_mhar_fixed_alpha
+from .mhar import (
+    MHARConfig,
+    MHARFit,
+    build_lags,
+    fit_mhar,
+    fit_mhar_fixed_alpha,
+    mhar_var_coefficients,
+)
 from .pipeline import PipelineResult, SpilloverPipeline
 from .realized import (
     RealizedMeasures,
@@ -20,7 +27,9 @@ from .realized import (
 )
 from .returns import log_returns, simple_returns
 from .spillover import (
+    DEFAULT_HORIZON,
     SpilloverResult,
+    fevd_from_fit,
     rolling_spillover,
     spillover_metrics,
     static_spillover,
@@ -33,6 +42,7 @@ except PackageNotFoundError:  # pragma: no cover
     __version__ = "0.0.0+local"
 
 __all__ = [
+    "DEFAULT_HORIZON",
     "MHARConfig",
     "MHARFit",
     "PipelineResult",
@@ -42,11 +52,14 @@ __all__ = [
     "__version__",
     "build_lags",
     "compute_realized_measures",
+    "fevd_from_fit",
     "fit_mhar",
     "fit_mhar_fixed_alpha",
     "generalized_vd",
     "load_long_prices",
     "log_returns",
+    "ma_coefficients",
+    "mhar_var_coefficients",
     "needs_pit",
     "normality_report",
     "pit_series",
