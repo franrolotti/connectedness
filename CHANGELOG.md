@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0a0] - 2026-12-02
+
 ### Added
 - `horizon` argument (forecast horizon *H* of the generalized FEVD) for
   `static_spillover`, `rolling_spillover` and `SpilloverPipeline`.
@@ -32,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   previously a copy of `theta_normalized`.
 - Removed the `polyfill.io` script from the docs configuration (compromised
   CDN).
+- README and `docs/index.md` quickstarts referenced attributes that do not
+  exist on `PipelineResult` (`result.tsi`, `result.rolling_tsi`); they now
+  use `result.static[...]` / `result.rolling[...]` and `force_pit()`.
+
+### Documentation
+- `methodology.md` documents unconditional PIT as the canonical step and
+  `auto_pit` as an opt-in extension.
 
 ## [0.1.0a2] - 2026-05-31
 
@@ -46,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when no PIT method was called explicitly, matching the paper's
   default of PIT-transforming every realized series. `auto_pit`
   remains available as an opt-in.
+
+## [0.1.0a1] - 2026-05-15
+
+### Changed
+- README: added badges, references section, related-packages note.
 
 ## [0.1.0a0] - 2026-05-15
 
@@ -71,11 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Static and rolling-window Diebold-Yilmaz spillover indices.
 - `SpilloverPipeline` orchestrator.
 
-[Unreleased]: https://github.com/franrolotti/connectedness/compare/v0.1.0a0...HEAD
+[Unreleased]: https://github.com/franrolotti/connectedness/compare/v0.2.0a0...HEAD
+[0.2.0a0]: https://github.com/franrolotti/connectedness/compare/v0.1.0a2...v0.2.0a0
+[0.1.0a2]: https://github.com/franrolotti/connectedness/compare/v0.1.0a1...v0.1.0a2
+[0.1.0a1]: https://github.com/franrolotti/connectedness/compare/v0.1.0a0...v0.1.0a1
 [0.1.0a0]: https://github.com/franrolotti/connectedness/releases/tag/v0.1.0a0
-
-
-## [0.1.0a1] - 2026-05-15
-
-### Changed
-- README: added badges, references section, related-packages note.

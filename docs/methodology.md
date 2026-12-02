@@ -28,6 +28,12 @@ where $\Phi$ is the standard normal CDF and $\epsilon$ is a small constant
 (default $10^{-6}$). The output is approximately standard normal by
 construction, preserves ranks, and is invariant to monotone transformations.
 
+Following Chanatásig-Niza, Ciarreta and Zárraga (2022), the canonical
+pipeline applies the PIT to **every** realized series (`force_pit`, which
+`SpilloverPipeline` applies automatically when no PIT step is called).
+`auto_pit` is an opt-in extension that transforms only the series whose
+normality is rejected by a chosen test.
+
 ## 3. MHAR-LASSO
 
 Let $y_t$ be the (PIT-transformed) measure vector. The mixed-frequency HAR
