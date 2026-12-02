@@ -8,8 +8,8 @@ authors:
     affiliation: "EHU Euskal Herriko Unibertsitatea / University of the Basque Country (UPV/EHU)"
 repository-code: "https://github.com/franrolotti/connectedness"
 license: MIT
-version: 0.1.0a2
-date-released: 2026-05-31
+version: 0.2.0a0
+date-released: 2026-12-02
 keywords:
   - econometrics
   - volatility-spillovers

@@ -34,20 +34,25 @@ from connectedness import SpilloverPipeline
 prices = pd.read_parquet("prices.parquet")
 
 result = (
-    SpilloverPipeline(prices)
+    SpilloverPipeline(prices, horizon=10)  # FEVD forecast horizon H
     .compute_returns()
     .compute_realized_measures()
-    .auto_pit()
+    .force_pit()                 # PIT every series (default if omitted)
     .fit_static()
     .fit_rolling(window=365)
     .run()
 )
 
-print(result.tsi)              # total spillover index (%)
-print(result.directional_to)   # contributions TO others
-print(result.directional_from) # contributions FROM others
-print(result.rolling_tsi)      # rolling TSI time series
+static = result.static["revar"]  # also "recov", "recov_pos", "recov_neg"
+print(static.tsi)                # total spillover index (%)
+print(static.directional_to)     # contributions TO others
+print(static.directional_from)   # contributions FROM others
+print(static.table)              # full connectedness table
+print(result.rolling["revar"])   # rolling TSI time series
 ```
+
+`auto_pit()` is available as an opt-in alternative that transforms only the
+series whose normality is rejected; the canonical pipeline PITs every series.
 
 For the underlying primitives:
 

@@ -13,8 +13,9 @@ Starting from a panel of (intraday) asset prices, it computes:
 2. **Realized measures** — daily realized covariance `ReCov`, positive and
    negative semicovariances `ReCov⁺` / `ReCov⁻`, and the diagonal `ReVar`.
 3. **Diagnostics** — Jarque-Bera, Shapiro-Wilk, D'Agostino K², Anderson-Darling.
-4. **PIT transform** — empirical CDF → inverse normal, optionally applied
-   only to series whose normality is rejected.
+4. **PIT transform** — empirical CDF → inverse normal, applied to every
+   series by default (`force_pit`); `auto_pit` optionally restricts it to
+   series whose normality is rejected.
 5. **MHAR-LASSO** — daily/weekly/monthly lag design + `MultiTaskLassoCV`.
 6. **Spillovers** — generalized FEVD, total spillover index (TSI),
    directional FROM / TO, NET, and rolling-window variants.
@@ -28,10 +29,10 @@ from connectedness import SpilloverPipeline
 prices = pd.read_parquet("prices.parquet")  # wide: time × markets
 
 result = (
-    SpilloverPipeline(prices)
+    SpilloverPipeline(prices, horizon=10)
     .compute_returns()
     .compute_realized_measures()
-    .auto_pit()
+    .force_pit()
     .fit_static()
     .fit_rolling(window=365)
     .run()
