@@ -40,22 +40,46 @@ design uses three lag blocks:
 We estimate
 $$y_t = c + B_d\, y_{t-1} + B_w\, \bar y^{(7)}_{t-1} + B_m\, \bar y^{(30)}_{t-1} + u_t$$
 jointly across equations via $\ell_1$-regularized multi-task least squares
-(`sklearn.linear_model.MultiTaskLassoCV`). The collapsed VAR(1)-equivalent
-companion matrix is
-$$\Phi_1 = B_d + \tfrac{1}{7} B_w + \tfrac{1}{30} B_m,$$
-and the residual covariance $\Sigma = \frac{1}{T} \hat U^\top \hat U$ is
-the empirical second moment of in-sample residuals.
+(`sklearn.linear_model.MultiTaskLassoCV`). The residual covariance
+$\Sigma = \frac{1}{T} \hat U^\top \hat U$ is the empirical second moment of
+in-sample residuals.
+
+### Implied VAR(30)
+
+The MHAR is a restricted VAR in levels. Expanding the weekly and monthly
+averages gives $y_t = c + \sum_{j=1}^{30} A_j\, y_{t-j} + u_t$ with
+
+$$
+A_j =
+\begin{cases}
+B_d + \tfrac{1}{7} B_w + \tfrac{1}{30} B_m, & j = 1,\\[2pt]
+\tfrac{1}{7} B_w + \tfrac{1}{30} B_m, & 2 \le j \le 7,\\[2pt]
+\tfrac{1}{30} B_m, & 8 \le j \le 30.
+\end{cases}
+$$
+
+(`mhar_var_coefficients`; for general daily lag $d$ and windows $w, m$ the
+blocks start at lag $d$.) Note that $\Phi_1 \equiv A_1$ is only the first-lag
+coefficient, not a VAR(1) approximation of the full dynamics.
 
 ## 4. Generalized variance decomposition (KPS)
 
-For an MA representation with coefficient matrices $A_0, A_1, \dots, A_{H-1}$
-(here we use $A_0 = I$ and $A_1 = \Phi_1$), the Koop-Pesaran-Shin generalized
-FEVD is
+The moving-average representation $y_t = \sum_{h \ge 0} \Psi_h u_{t-h}$
+follows from the recursion (`ma_coefficients`)
+
+$$\Psi_0 = I, \qquad \Psi_h = \sum_{j=1}^{\min(h,\,30)} A_j\, \Psi_{h-j}.$$
+
+At forecast horizon $H$, the Koop-Pesaran-Shin generalized FEVD is
 
 $$
-\theta_{ij}^{H} \;=\; \frac{\sigma_{jj}^{-1} \sum_{h=0}^{H-1} (e_i^\top A_h \Sigma e_j)^2}
-                              {\sum_{h=0}^{H-1} e_i^\top A_h \Sigma A_h^\top e_i}.
+\theta_{ij}^{H} \;=\; \frac{\sigma_{jj}^{-1} \sum_{h=0}^{H-1} (e_i^\top \Psi_h \Sigma e_j)^2}
+                              {\sum_{h=0}^{H-1} e_i^\top \Psi_h \Sigma \Psi_h^\top e_i}.
 $$
+
+The default is $H = 10$, as in Diebold and Yilmaz (2012); it is set with the
+`horizon` argument of `static_spillover`, `rolling_spillover` and
+`SpilloverPipeline`. Versions before 0.2 used only $\Psi_0 = I$ and
+$\Psi_1 = A_1$, i.e. $H = 2$; pass `horizon=2` to reproduce them.
 
 Row-normalize to obtain $\tilde\theta_{ij} = \theta_{ij} / \sum_k \theta_{ik}$,
 so rows sum to 1.
