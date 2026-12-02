@@ -25,3 +25,10 @@ def test_pipeline_end_to_end_with_horizon(intraday_prices: pd.DataFrame) -> None
     rolling = result.rolling["revar"]
     assert not rolling.empty
     assert rolling["tsi"].between(0, 100).all()
+
+
+def test_pipeline_rejects_invalid_horizon(intraday_prices: pd.DataFrame) -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="horizon"):
+        SpilloverPipeline(intraday_prices, horizon=0)

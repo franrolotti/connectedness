@@ -11,7 +11,13 @@ from .diagnostics import normality_report
 from .mhar import MHARConfig
 from .realized import RealizedMeasures, compute_realized_measures
 from .returns import simple_returns
-from .spillover import DEFAULT_HORIZON, SpilloverResult, rolling_spillover, static_spillover
+from .spillover import (
+    DEFAULT_HORIZON,
+    SpilloverResult,
+    check_horizon,
+    rolling_spillover,
+    static_spillover,
+)
 from .transforms import pit_transform
 
 Measure = Literal["revar", "recov", "recov_pos", "recov_neg"]
@@ -66,6 +72,7 @@ class SpilloverPipeline:
         config: MHARConfig | None = None,
         horizon: int = DEFAULT_HORIZON,
     ) -> None:
+        check_horizon(horizon)
         self._prices = prices
         self._horizon = horizon
         self._measure_names: tuple[Measure, ...] = measures

@@ -40,7 +40,8 @@ class SpilloverResult:
     horizon: int
 
 
-def _check_horizon(horizon: int) -> None:
+def check_horizon(horizon: int) -> None:
+    """Raise ``ValueError`` unless ``horizon`` is a positive integer."""
     if isinstance(horizon, bool) or not isinstance(horizon, (int, np.integer)) or horizon < 1:
         raise ValueError(f"horizon must be a positive integer, got {horizon!r}")
 
@@ -54,7 +55,7 @@ def fevd_from_fit(
     The MA coefficients are obtained from the full lag structure of the
     implied VAR(p) (``fit.var_coefs``), not only from its first lag.
     """
-    _check_horizon(horizon)
+    check_horizon(horizon)
     return generalized_vd(ma_coefficients(fit.var_coefs, horizon), fit.sigma)
 
 
@@ -116,7 +117,7 @@ def static_spillover(
         Forecast horizon ``H`` of the generalized FEVD (Diebold and Yilmaz
         2012 use ``H = 10``). ``horizon=2`` reproduces ``connectedness<0.2``.
     """
-    _check_horizon(horizon)
+    check_horizon(horizon)
     cfg = config or MHARConfig()
     names = list(df.columns)
     xy = build_lags(df, cfg)
@@ -160,7 +161,7 @@ def rolling_spillover(
     DataFrame
         Single-column DataFrame ``"tsi"`` indexed by the last date of each window.
     """
-    _check_horizon(horizon)
+    check_horizon(horizon)
     cfg = config or MHARConfig.fast_preset()
 
     if alpha is None:

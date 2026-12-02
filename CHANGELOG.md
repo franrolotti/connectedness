@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   versions used `[I, Phi_1]`, i.e. *H* = 2 with only the first lag. Pass
   `horizon=2` to reproduce 0.1.x results exactly.
 - `generalized_vd` is vectorized and validates the shapes of its inputs.
+- **Breaking (API):** `MHARFit` gains a required `var_coefs` field (second
+  position) and `SpilloverResult` a required `horizon` field. Only code that
+  constructs these dataclasses directly is affected.
 
 ### Fixed
 - `SpilloverResult.theta` now holds the raw KPS decomposition; it was
