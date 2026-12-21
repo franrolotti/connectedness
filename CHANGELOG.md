@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0a0] - 2026-12-21
+
 ### Added
 - `RollingSpilloverResult`: `rolling_spillover` now returns the TSI together
   with the rolling directional TO / FROM, NET and pairwise spillovers, plus
@@ -146,7 +148,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Static and rolling-window Diebold-Yilmaz spillover indices.
 - `SpilloverPipeline` orchestrator.
 
-[Unreleased]: https://github.com/franrolotti/connectedness/compare/v0.3.0a0...HEAD
+[Unreleased]: https://github.com/franrolotti/connectedness/compare/v0.4.0a0...HEAD
+[0.4.0a0]: https://github.com/franrolotti/connectedness/compare/v0.3.0a0...v0.4.0a0
 [0.3.0a0]: https://github.com/franrolotti/connectedness/compare/v0.2.0a0...v0.3.0a0
 [0.2.0a0]: https://github.com/franrolotti/connectedness/compare/v0.1.0a2...v0.2.0a0
 [0.1.0a2]: https://github.com/franrolotti/connectedness/compare/v0.1.0a1...v0.1.0a2
