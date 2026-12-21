@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Unused internal module `connectedness._typing` (#14).
+
+### Internal
+- Tests for `io` (CSV / Parquet loading, custom column names, error
+  branches), `diagnostics` (every `decision=`, short series, n > 5000) and
+  `SpilloverPipeline.auto_pit`. Branch coverage rises from 90% to 97%, and
+  `fail_under = 90` in `[tool.coverage.report]` now fails CI if it drops
+  below 90% (#14).
+
 ## [0.4.0a0] - 2026-12-21
 
 ### Added

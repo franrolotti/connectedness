@@ -70,3 +70,36 @@ def test_readme_quickstart_attributes(intraday_prices: pd.DataFrame) -> None:
         rolling = result.rolling[name]
         assert rolling.tsi.notna().all()
         assert list(rolling.net.columns) == list(static.net.index)
+
+
+def test_auto_pit_transforms_only_rejected_columns(intraday_prices: pd.DataFrame) -> None:
+    from connectedness import normality_report, pit_transform
+
+    result = (
+        SpilloverPipeline(
+            intraday_prices, measures=("revar", "recov"), config=MHARConfig.fast_preset()
+        )
+        .auto_pit(alpha=0.05)
+        .run()
+    )
+    for name in ("revar", "recov"):
+        raw = getattr(result.measures, name)
+        flagged = normality_report(raw, alpha=0.05)["should_pit"]
+        transformed = result.transformed[name]
+        pd.testing.assert_index_equal(transformed.columns, raw.columns)
+        for col in raw.columns:
+            expected = pit_transform(raw[[col]])[col] if flagged[col] else raw[col]
+            pd.testing.assert_series_equal(transformed[col], expected)
+
+
+def test_auto_pit_leaves_measures_untouched_when_nothing_is_rejected(
+    intraday_prices: pd.DataFrame,
+) -> None:
+    result = (
+        SpilloverPipeline(intraday_prices, measures=("revar",), config=MHARConfig.fast_preset())
+        .auto_pit(alpha=0.0)
+        .fit_static()
+        .run()
+    )
+    pd.testing.assert_frame_equal(result.transformed["revar"], result.measures.revar)
+    assert 0.0 <= result.static["revar"].tsi <= 100.0
