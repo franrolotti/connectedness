@@ -28,6 +28,7 @@ from .realized import (
 from .returns import log_returns, pct_returns, price_differences, simple_returns
 from .spillover import (
     DEFAULT_HORIZON,
+    RollingSpilloverResult,
     SpilloverResult,
     fevd_from_fit,
     rolling_spillover,
@@ -47,6 +48,7 @@ __all__ = [
     "MHARFit",
     "PipelineResult",
     "RealizedMeasures",
+    "RollingSpilloverResult",
     "SpilloverPipeline",
     "SpilloverResult",
     "__version__",

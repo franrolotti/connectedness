@@ -125,9 +125,20 @@ $S_{ij} = 100\,\tilde\theta_{ij}$.
 - **Directional TO others**, asset $i$: $\sum_{j \ne i} S_{ji}$.
 - **NET directional**: TO − FROM.
 
-The rolling spillover index repeats the estimation on a rolling window of
-fixed length (typical: 365 days), with the LASSO penalty $\alpha$ pinned
-to the full-sample CV optimum for comparability across windows.
+The rolling spillover indices repeat the estimation on a rolling window of
+fixed length $W$ (typical: 365 days), with the LASSO penalty $\alpha$ pinned
+to the full-sample CV optimum for comparability across windows. The CV uses
+the same configuration and design matrix as the static index, so with the
+same `config` both use the same $\alpha$.
+
+The MHAR design matrix is built once on the full sample and each window takes
+$W$ consecutive rows of it: every regression uses exactly $W$ observations,
+and the lagged regressors of a window's first rows come from the data that
+precede the window. The first $d + \max(w, m) - 1$ observations (30 with the
+defaults) only supply lags, so the first window ends at observation
+$30 + W$. Each window reports the TSI, the directional TO / FROM and NET
+spillovers, and the pairwise entries $S_{ij}$, indexed by the window's last
+date.
 
 ## References
 

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `RollingSpilloverResult`: `rolling_spillover` now returns the TSI together
+  with the rolling directional TO / FROM, NET and pairwise spillovers, plus
+  the `alpha`, `horizon` and `window` actually used (#8). These were already
+  computed per window and then discarded.
+- `SpilloverResult.alpha`: the LASSO penalty selected for the static index.
+- `plotting.plot_rolling_net`: rolling NET spillover per market with a zero
+  line. `plot_rolling_tsi` accepts a `RollingSpilloverResult`, a TSI `Series`
+  or a dict of either, besides the old `"tsi"` DataFrame.
+
+### Changed
+- **Breaking:** `rolling_spillover` returns a `RollingSpilloverResult`
+  instead of a single-column DataFrame, and `PipelineResult.rolling` maps
+  measures to `RollingSpilloverResult`. Migrate `out["tsi"]` to `out.tsi`.
+- **Numerical change:** `window` is now the number of observations in each
+  regression. The MHAR lags are built once on the full sample and windows
+  slice that design matrix, so lagged regressors use the data before the
+  window. Previously the lags were built inside each window, which dropped
+  the first 30 rows and estimated on `window - 30` observations. The rolling
+  series now starts 30 rows later and its values change (#12).
+- **Numerical change:** standalone `rolling_spillover` defaults to
+  `MHARConfig()` instead of `MHARConfig.fast_preset()`, so it selects the
+  same `alpha` as `static_spillover` on the same data (#12). Pass
+  `config=MHARConfig.fast_preset()` for the previous behaviour.
+- `SpilloverPipeline` reuses the static `alpha` for the rolling index instead
+  of re-running the cross-validation.
+- `rolling_spillover` raises `ValueError` if `window` is not a positive
+  integer, exceeds the observations available after building the lags, or is
+  not larger than the number of parameters per MHAR equation (a smaller
+  window used to return all-NaN or degenerate spillovers).
+
 ## [0.3.0a0] - 2026-12-21
 
 ### Added

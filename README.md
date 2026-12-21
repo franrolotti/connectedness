@@ -48,7 +48,10 @@ print(static.tsi)                # total spillover index (%)
 print(static.directional_to)     # contributions TO others
 print(static.directional_from)   # contributions FROM others
 print(static.table)              # full connectedness table
-print(result.rolling["revar"])   # rolling TSI time series
+rolling = result.rolling["revar"]
+print(rolling.tsi)               # rolling TSI time series
+print(rolling.net)               # rolling NET spillover, one column per market
+print(rolling.pairwise)          # rolling pairwise spillovers (to, from)
 ```
 
 The first step takes intraday price *differences* `P_t - P_{t-1}` by default,
