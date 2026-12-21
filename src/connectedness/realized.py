@@ -13,7 +13,7 @@ def _stack_daily(
 ) -> tuple[pd.DatetimeIndex, list[str], dict[pd.Timestamp, np.ndarray]]:
     if "date" not in rets.columns:
         raise ValueError(
-            "`rets` must contain a 'date' column; see `connectedness.returns.simple_returns`."
+            "`rets` must contain a 'date' column; see `connectedness.returns.price_differences`."
         )
     value_cols = [c for c in rets.columns if c != "date"]
     blocks: dict[pd.Timestamp, np.ndarray] = {}
@@ -30,7 +30,7 @@ def realized_covariance(rets: pd.DataFrame) -> dict[pd.Timestamp, pd.DataFrame]:
     ----------
     rets
         Intraday returns DataFrame with a ``"date"`` column (see
-        :func:`connectedness.returns.simple_returns`).
+        :func:`connectedness.returns.price_differences`).
 
     Returns
     -------

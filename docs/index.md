@@ -9,7 +9,9 @@ mixed-frequency HAR (MHAR) reduced-form dynamics.
 
 Starting from a panel of (intraday) asset prices, it computes:
 
-1. **Returns** — simple or log.
+1. **Intraday price changes** — price differences `P_t - P_{t-1}` (default,
+   safe for zero or negative electricity prices), log returns or percentage
+   returns, selected with `SpilloverPipeline(..., returns="diff" | "log" | "pct")`.
 2. **Realized measures** — daily realized covariance `ReCov`, positive and
    negative semicovariances `ReCov⁺` / `ReCov⁻`, and the diagonal `ReVar`.
 3. **Diagnostics** — Jarque-Bera, Shapiro-Wilk, D'Agostino K², Anderson-Darling.

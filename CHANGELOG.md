@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `price_differences(prices)`: intraday price differences `P_t - P_{t-1}`,
+  the behaviour previously exposed as `simple_returns`.
+- `pct_returns(prices)`: percentage returns `P_t / P_{t-1} - 1`.
+- `SpilloverPipeline(..., returns="diff" | "log" | "pct")` selects the
+  price-change transform used by `compute_returns()`. The default `"diff"`
+  keeps results identical to 0.2.x; unknown values raise `ValueError`.
+
+### Deprecated
+- `simple_returns` is a deprecated alias of `price_differences` and emits a
+  `DeprecationWarning`. Despite its name it computes differences, not
+  simple returns; it will be removed in 1.0.0 and the name will not be
+  reused. Migrate to `price_differences` (same output) or `pct_returns`.
+
+### Documentation
+- `methodology.md`, README and `index.md` describe the price-change
+  transform correctly and document the overnight-boundary convention: the
+  first change of each day spans the previous day's last observation and is
+  assigned to the new day.
+
 ## [0.2.0a0] - 2026-12-02
 
 ### Added

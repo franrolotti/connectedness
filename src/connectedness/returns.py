@@ -1,13 +1,54 @@
-"""Return computations from intraday or daily prices."""
+"""Intraday price changes: differences, log returns and percentage returns.
+
+All transforms share the same conventions:
+
+- Rows are sorted by timestamp before differencing.
+- The first row (which has no predecessor) is dropped.
+- With ``drop_inf=True``, rows containing ``±inf`` or NaN in any column are
+  dropped.
+- A ``"date"`` column with the calendar date of each row is appended; it is
+  what :func:`connectedness.realized.realized_covariance` groups on.
+
+**Overnight boundary.** Changes are computed on the whole series, not
+within each day. The first change of day *d* therefore spans the last
+observation of day *d-1* and the first observation of day *d*, and it is
+assigned to day *d* (the date of its end point).
+"""
 
 from __future__ import annotations
+
+import warnings
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 
+ReturnTransform = Literal["diff", "log", "pct"]
+"""Name of a price-change transform: ``"diff"``, ``"log"`` or ``"pct"``."""
 
-def simple_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
-    """Compute simple returns ``r_t = P_t - P_{t-1}`` per column.
+
+def _sorted(prices: pd.DataFrame) -> pd.DataFrame:
+    if not prices.index.is_monotonic_increasing:
+        return prices.sort_index()
+    return prices
+
+
+def _finalize(changes: pd.DataFrame, *, drop_inf: bool) -> pd.DataFrame:
+    changes = changes.dropna()
+    if drop_inf:
+        changes = changes.replace([np.inf, -np.inf], np.nan).dropna(how="any")
+    changes = changes.copy()
+    changes["date"] = pd.to_datetime(changes.index).normalize()
+    return changes
+
+
+def price_differences(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
+    """Compute price differences ``Δp_t = P_t - P_{t-1}`` per column.
+
+    This is the default transform of
+    :class:`~connectedness.pipeline.SpilloverPipeline`. Unlike ratio or log
+    returns it is well defined when prices are zero or negative, as is
+    common in wholesale electricity markets.
 
     Parameters
     ----------
@@ -20,36 +61,99 @@ def simple_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFra
     Returns
     -------
     DataFrame
-        Returns with the original :class:`~pandas.DatetimeIndex` and an
-        additional ``"date"`` column with the calendar date of each row,
-        used by :func:`connectedness.realized.realized_covariance`.
+        Price differences with the original :class:`~pandas.DatetimeIndex`
+        and an additional ``"date"`` column with the calendar date of each
+        row. See the module docstring for the overnight-boundary convention.
     """
-    if not prices.index.is_monotonic_increasing:
-        prices = prices.sort_index()
-    rets = prices.diff().dropna()
-    if drop_inf:
-        rets = rets.replace([np.inf, -np.inf], np.nan).dropna(how="any")
-    rets = rets.copy()
-    rets["date"] = pd.to_datetime(rets.index).normalize()
-    return rets
+    return _finalize(_sorted(prices).diff(), drop_inf=drop_inf)
 
 
 def log_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
     """Compute log returns ``r_t = log(P_t) - log(P_{t-1})`` per column.
 
-    Behaves like :func:`simple_returns` but applies a logarithm first.
-    Inputs with non-positive prices will produce NaN/inf rows that are
-    dropped when ``drop_inf=True``.
+    Behaves like :func:`price_differences` but applies a logarithm first.
+    Non-positive prices produce NaN/inf rows, which are dropped when
+    ``drop_inf=True``.
     """
-    if not prices.index.is_monotonic_increasing:
-        prices = prices.sort_index()
     with np.errstate(divide="ignore", invalid="ignore"):
-        rets = np.log(prices).diff().dropna()
-    if drop_inf:
-        rets = rets.replace([np.inf, -np.inf], np.nan).dropna(how="any")
-    rets = rets.copy()
-    rets["date"] = pd.to_datetime(rets.index).normalize()
-    return rets
+        changes = np.log(_sorted(prices)).diff()
+    return _finalize(changes, drop_inf=drop_inf)
 
 
-__all__ = ["log_returns", "simple_returns"]
+def pct_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
+    """Compute percentage (simple) returns ``r_t = P_t / P_{t-1} - 1`` per column.
+
+    Behaves like :func:`price_differences`. A zero previous price produces
+    ``±inf`` or NaN, which are dropped when ``drop_inf=True``; negative
+    prices give returns whose sign is not meaningful, so prefer
+    :func:`price_differences` for electricity prices.
+    """
+    prices = _sorted(prices)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        changes = prices / prices.shift(1) - 1.0
+    return _finalize(changes, drop_inf=drop_inf)
+
+
+_TRANSFORMS = {
+    "diff": price_differences,
+    "log": log_returns,
+    "pct": pct_returns,
+}
+
+
+def _price_changes(
+    prices: pd.DataFrame,
+    transform: ReturnTransform = "diff",
+    *,
+    drop_inf: bool = True,
+) -> pd.DataFrame:
+    """Dispatch to :func:`price_differences`, :func:`log_returns` or :func:`pct_returns`.
+
+    Parameters
+    ----------
+    prices
+        Wide DataFrame indexed by a sortable timestamp.
+    transform
+        ``"diff"`` (default), ``"log"`` or ``"pct"``.
+    drop_inf
+        Forwarded to the selected transform.
+    """
+    _check_transform(transform)
+    return _TRANSFORMS[transform](prices, drop_inf=drop_inf)
+
+
+def _check_transform(transform: str) -> None:
+    """Raise ``ValueError`` if ``transform`` is not a known transform name."""
+    if transform not in _TRANSFORMS:
+        raise ValueError(
+            f"Unknown returns transform {transform!r}; expected one of {tuple(_TRANSFORMS)}."
+        )
+
+
+def simple_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
+    """Deprecated alias of :func:`price_differences`.
+
+    .. deprecated:: 0.3.0
+        Despite its name this function computes price *differences*
+        ``P_t - P_{t-1}``, not simple returns. Use
+        :func:`price_differences` for the same behaviour or
+        :func:`pct_returns` for ``P_t / P_{t-1} - 1``. It will be removed
+        in 1.0.0.
+    """
+    warnings.warn(
+        "`simple_returns` is deprecated and will be removed in connectedness 1.0.0: "
+        "it computes price differences P_t - P_{t-1}, not simple returns. "
+        "Use `price_differences` (same behaviour) or `pct_returns` (P_t / P_{t-1} - 1).",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return price_differences(prices, drop_inf=drop_inf)
+
+
+__all__ = [
+    "ReturnTransform",
+    "log_returns",
+    "pct_returns",
+    "price_differences",
+    "simple_returns",
+]

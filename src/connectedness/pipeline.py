@@ -10,7 +10,7 @@ import pandas as pd
 from .diagnostics import normality_report
 from .mhar import MHARConfig
 from .realized import RealizedMeasures, compute_realized_measures
-from .returns import simple_returns
+from .returns import ReturnTransform, _check_transform, _price_changes
 from .spillover import (
     DEFAULT_HORIZON,
     SpilloverResult,
@@ -62,6 +62,13 @@ class SpilloverPipeline:
     ``horizon`` sets the forecast horizon of the generalized FEVD used by
     both the static and rolling indices (default 10, as in Diebold and
     Yilmaz 2012).
+
+    ``returns`` selects the intraday price-change transform applied by
+    :meth:`compute_returns`: ``"diff"`` (default, ``P_t - P_{t-1}``, see
+    :func:`~connectedness.returns.price_differences`), ``"log"``
+    (:func:`~connectedness.returns.log_returns`) or ``"pct"``
+    (:func:`~connectedness.returns.pct_returns`). Differences are the
+    default because electricity prices can be zero or negative.
     """
 
     def __init__(
@@ -71,9 +78,12 @@ class SpilloverPipeline:
         measures: tuple[Measure, ...] = ("revar", "recov", "recov_pos", "recov_neg"),
         config: MHARConfig | None = None,
         horizon: int = DEFAULT_HORIZON,
+        returns: ReturnTransform = "diff",
     ) -> None:
         check_horizon(horizon)
+        _check_transform(returns)
         self._prices = prices
+        self._returns: ReturnTransform = returns
         self._horizon = horizon
         self._measure_names: tuple[Measure, ...] = measures
         self._config = config or MHARConfig()
@@ -85,7 +95,8 @@ class SpilloverPipeline:
         self._rolling_kwargs: _RollingKwargs | None = None
 
     def compute_returns(self) -> SpilloverPipeline:
-        self._rets = simple_returns(self._prices)
+        """Compute intraday price changes with the transform chosen by ``returns``."""
+        self._rets = _price_changes(self._prices, self._returns)
         return self
 
     def compute_realized_measures(self) -> SpilloverPipeline:
