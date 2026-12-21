@@ -25,7 +25,7 @@ from .realized import (
     summary_table,
     vech_frame,
 )
-from .returns import log_returns, simple_returns
+from .returns import log_returns, pct_returns, price_differences, simple_returns
 from .spillover import (
     DEFAULT_HORIZON,
     SpilloverResult,
@@ -62,9 +62,11 @@ __all__ = [
     "mhar_var_coefficients",
     "needs_pit",
     "normality_report",
+    "pct_returns",
     "pit_series",
     "pit_transform",
     "pivot_to_wide",
+    "price_differences",
     "realized_covariance",
     "realized_semicov",
     "realized_variance",

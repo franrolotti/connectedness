@@ -5,6 +5,29 @@ follows Diebold and Yilmaz (2012).
 
 ## 1. Realized measures
 
+### Intraday price changes
+
+Let $P_{t} \in \mathbb{R}^N$ be the vector of prices at intraday timestamp
+$t$. By default the package uses price **differences**
+$$r_t = P_t - P_{t-1}$$
+(`price_differences`, `returns="diff"`), which, unlike ratio or log returns,
+are well defined when prices are zero or negative, as in wholesale
+electricity markets. Log returns $r_t = \log P_t - \log P_{t-1}$
+(`log_returns`, `returns="log"`) and percentage returns
+$r_t = P_t / P_{t-1} - 1$ (`pct_returns`, `returns="pct"`) are available for
+strictly positive prices. Rows with non-finite changes are dropped.
+
+Changes are computed on the whole, time-sorted series, not within each day.
+The first change of day $d$ therefore spans the last observation of day
+$d-1$ and the first observation of day $d$, and it is assigned to day $d$.
+For hourly data this adds one overnight change per day to the realized
+measures below.
+
+Throughout this section "intraday returns" means whichever of these
+transforms was selected.
+
+### Realized (semi)covariance
+
 Let $r_{d,t} \in \mathbb{R}^N$ be the vector of intraday returns on day $d$,
 $t = 1, \dots, T_d$. Define $r^+_{d,t} = \max(r_{d,t}, 0)$ and
 $r^-_{d,t} = \min(r_{d,t}, 0)$ componentwise.
