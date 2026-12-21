@@ -8,7 +8,7 @@ authors:
     affiliation: "EHU Euskal Herriko Unibertsitatea / University of the Basque Country (UPV/EHU)"
 repository-code: "https://github.com/franrolotti/connectedness"
 license: MIT
-version: 0.4.0a0
+version: 0.4.0a1
 date-released: 2026-12-21
 keywords:
   - econometrics
