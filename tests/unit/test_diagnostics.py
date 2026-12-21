@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
-from connectedness import normality_report
+from connectedness import needs_pit, normality_report
 
 
 def test_normality_report_flags_skewed_distribution() -> None:
@@ -28,8 +29,6 @@ def test_normality_report_columns_present() -> None:
 
 
 def test_normality_report_rejects_unknown_decision() -> None:
-    import pytest
-
     df = pd.DataFrame({"x": np.zeros(20)})
     with pytest.raises(ValueError, match="decision must be one of"):
         normality_report(df, decision="kolmogorov")
@@ -63,9 +62,7 @@ def test_normality_report_dagostino_decision() -> None:
     assert report.loc["expo", "should_pit"]
 
 
-def test_needs_pit_matches_report() -> None:
-    from connectedness import needs_pit
-
+def test_needs_pit_flags_skewed_but_not_gaussian() -> None:
     rng = np.random.default_rng(0)
     assert needs_pit(pd.Series(rng.exponential(size=1000)), alpha=0.01, test="shapiro")
     assert not needs_pit(pd.Series(rng.normal(size=1000)), alpha=0.01)

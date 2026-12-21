@@ -26,6 +26,7 @@ def test_load_long_prices_round_trip(
 ) -> None:
     path = tmp_path / f"prices{suffix}"
     if suffix == ".parquet":
+        pytest.importorskip("pyarrow")
         long_prices.to_parquet(path)
     else:
         long_prices.to_csv(path, index=False)

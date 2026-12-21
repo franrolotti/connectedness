@@ -82,6 +82,11 @@ def test_auto_pit_transforms_only_rejected_columns(intraday_prices: pd.DataFrame
         .auto_pit(alpha=0.05)
         .run()
     )
+    # Guard against a vacuous test: the fixture must yield a mix of flagged
+    # and unflagged columns, otherwise "only rejected columns" is never exercised.
+    flagged_recov = normality_report(result.measures.recov, alpha=0.05)["should_pit"]
+    assert flagged_recov.any()
+    assert not flagged_recov.all()
     for name in ("revar", "recov"):
         raw = getattr(result.measures, name)
         flagged = normality_report(raw, alpha=0.05)["should_pit"]

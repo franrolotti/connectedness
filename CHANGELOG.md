@@ -7,10 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Removed
-- Unused internal module `connectedness._typing` (#14).
-
 ### Internal
+- Removed the unused private module `connectedness._typing` (#14).
 - Tests for `io` (CSV / Parquet loading, custom column names, error
   branches), `diagnostics` (every `decision=`, short series, n > 5000) and
   `SpilloverPipeline.auto_pit`. Branch coverage rises from 90% to 97%, and
