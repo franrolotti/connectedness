@@ -153,9 +153,9 @@ def _price_changes(
     return _TRANSFORMS[transform](prices, drop_inf=drop_inf)
 
 
-def _check_transform(transform: str) -> None:
+def _check_transform(transform: object) -> None:
     """Raise ``ValueError`` if ``transform`` is not a known transform name."""
-    if transform not in _TRANSFORMS:
+    if not isinstance(transform, str) or transform not in _TRANSFORMS:
         raise ValueError(
             f"Unknown returns transform {transform!r}; expected one of {tuple(_TRANSFORMS)}."
         )
@@ -175,7 +175,7 @@ def simple_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFra
         "`simple_returns` is deprecated and will be removed in connectedness 1.0.0: "
         "it computes price differences P_t - P_{t-1}, not simple returns. "
         "Use `price_differences` (same behaviour) or `pct_returns` (P_t / P_{t-1} - 1).",
-        DeprecationWarning,
+        FutureWarning,
         stacklevel=2,
     )
     return price_differences(prices, drop_inf=drop_inf)

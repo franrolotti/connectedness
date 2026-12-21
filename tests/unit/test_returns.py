@@ -97,7 +97,7 @@ def test_pct_returns_matches_definition(intraday_prices: pd.DataFrame) -> None:
 
 
 def test_simple_returns_is_deprecated_alias(intraday_prices: pd.DataFrame) -> None:
-    with pytest.warns(DeprecationWarning, match="price_differences"):
+    with pytest.warns(FutureWarning, match="price_differences"):
         rets = simple_returns(intraday_prices)
     pd.testing.assert_frame_equal(rets, price_differences(intraday_prices))
 
@@ -141,6 +141,7 @@ def test_pipeline_ratio_returns_reject_negative_prices(
         pipe.compute_returns()
 
 
-def test_pipeline_rejects_unknown_returns(intraday_prices: pd.DataFrame) -> None:
+@pytest.mark.parametrize("bad", ["simple", ["log"], {"log": 1}, None, 1])
+def test_pipeline_rejects_unknown_returns(intraday_prices: pd.DataFrame, bad: object) -> None:
     with pytest.raises(ValueError, match="returns transform"):
-        SpilloverPipeline(intraday_prices, returns="simple")  # type: ignore[arg-type]
+        SpilloverPipeline(intraday_prices, returns=bad)  # type: ignore[arg-type]

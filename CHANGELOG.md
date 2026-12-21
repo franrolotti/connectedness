@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 - `simple_returns` is a deprecated alias of `price_differences` and emits a
-  `DeprecationWarning`. Despite its name it computes differences, not
+  `FutureWarning` (visible by default, unlike `DeprecationWarning`). Despite its name it computes differences, not
   simple returns; it will be removed in 1.0.0 and the name will not be
   reused. Migrate to `price_differences` (same output) or `pct_returns`.
 
