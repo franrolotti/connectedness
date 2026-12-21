@@ -215,7 +215,9 @@ def rolling_spillover(
         DataFrame of (typically PIT-transformed) series, one column per
         market or asset.
     window
-        Number of observations in each rolling regression.
+        Number of observations in each rolling regression. Must exceed the
+        number of parameters per MHAR equation (``3 * n_markets + 1`` with
+        the default lags), i.e. be at least ``3 * n_markets + 2``.
     config
         MHAR configuration used both for selecting ``alpha`` and for the
         per-window fits; defaults to :func:`MHARConfig()`, as in
@@ -253,6 +255,14 @@ def rolling_spillover(
         )
     x = xy.drop(columns=df.columns).to_numpy(dtype=np.float64)
     y = xy[df.columns].to_numpy(dtype=np.float64)
+    # Each equation has x.shape[1] slopes plus an intercept; with no more rows
+    # than parameters the fit is exact and the residual covariance degenerates.
+    min_window = x.shape[1] + 2
+    if window < min_window:
+        raise ValueError(
+            f"window={window} is too small: each regression has {x.shape[1] + 1} "
+            f"parameters per equation, so window must be at least {min_window}"
+        )
 
     if alpha is None:
         alpha = fit_mhar(x, y, cfg).alpha

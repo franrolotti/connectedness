@@ -192,6 +192,20 @@ def test_invalid_window_raises(daily_normal_panel: pd.DataFrame, bad: object) ->
         rolling_spillover(daily_normal_panel, window=bad, alpha=0.1)  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("small", [1, 2, 10])
+def test_window_not_larger_than_parameters_raises(
+    daily_normal_panel: pd.DataFrame, small: int
+) -> None:
+    # 3 markets -> 9 lagged regressors + intercept = 10 parameters per equation
+    with pytest.raises(ValueError, match="too small"):
+        rolling_spillover(daily_normal_panel, window=small, alpha=0.01)
+
+
+def test_minimum_window_runs(daily_normal_panel: pd.DataFrame) -> None:
+    out = rolling_spillover(daily_normal_panel, window=11, alpha=0.01)
+    assert out.tsi.notna().all()
+
+
 def test_window_longer_than_sample_raises(daily_normal_panel: pd.DataFrame) -> None:
     with pytest.raises(ValueError, match="exceeds"):
         rolling_spillover(daily_normal_panel, window=len(daily_normal_panel) - 29, alpha=0.1)

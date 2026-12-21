@@ -34,7 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpilloverPipeline` reuses the static `alpha` for the rolling index instead
   of re-running the cross-validation.
 - `rolling_spillover` raises `ValueError` if `window` is not a positive
-  integer or exceeds the observations available after building the lags.
+  integer, exceeds the observations available after building the lags, or is
+  not larger than the number of parameters per MHAR equation (a smaller
+  window used to return all-NaN or degenerate spillovers).
 
 ## [0.3.0a0] - 2026-12-21
 
