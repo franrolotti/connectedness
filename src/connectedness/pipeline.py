@@ -13,6 +13,7 @@ from .realized import RealizedMeasures, compute_realized_measures
 from .returns import ReturnTransform, _check_transform, _price_changes
 from .spillover import (
     DEFAULT_HORIZON,
+    RollingSpilloverResult,
     SpilloverResult,
     check_horizon,
     rolling_spillover,
@@ -36,7 +37,7 @@ class PipelineResult:
     measures: RealizedMeasures
     transformed: dict[str, pd.DataFrame]
     static: dict[str, SpilloverResult]
-    rolling: dict[str, pd.DataFrame]
+    rolling: dict[str, RollingSpilloverResult]
 
 
 class SpilloverPipeline:
@@ -93,7 +94,7 @@ class SpilloverPipeline:
         self._realized: RealizedMeasures | None = None
         self._transformed: dict[str, pd.DataFrame] = {}
         self._static: dict[str, SpilloverResult] = {}
-        self._rolling: dict[str, pd.DataFrame] = {}
+        self._rolling: dict[str, RollingSpilloverResult] = {}
         self._rolling_kwargs: _RollingKwargs | None = None
 
     def compute_returns(self) -> SpilloverPipeline:
@@ -163,7 +164,11 @@ class SpilloverPipeline:
             for name in self._measure_names:
                 df = self._transformed.get(name, self._measure(name))
                 self._rolling[name] = rolling_spillover(
-                    df, config=self._config, horizon=self._horizon, **self._rolling_kwargs
+                    df,
+                    config=self._config,
+                    alpha=self._static[name].alpha,
+                    horizon=self._horizon,
+                    **self._rolling_kwargs,
                 )
         assert self._realized is not None
         return PipelineResult(

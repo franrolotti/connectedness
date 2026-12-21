@@ -23,8 +23,11 @@ def test_pipeline_end_to_end_with_horizon(intraday_prices: pd.DataFrame) -> None
     assert 0.0 <= static.tsi <= 100.0
     np.testing.assert_allclose(static.theta_normalized.sum(axis=1), 1.0, atol=1e-10)
     rolling = result.rolling["revar"]
-    assert not rolling.empty
-    assert rolling["tsi"].between(0, 100).all()
+    assert not rolling.tsi.empty
+    assert rolling.tsi.between(0, 100).all()
+    assert rolling.horizon == 5
+    assert rolling.window == 40
+    assert rolling.alpha == static.alpha
 
 
 def test_pipeline_rejects_invalid_horizon(intraday_prices: pd.DataFrame) -> None:
@@ -64,4 +67,6 @@ def test_readme_quickstart_attributes(intraday_prices: pd.DataFrame) -> None:
         assert static.directional_to.notna().all()
         assert static.directional_from.notna().all()
         assert "Directional FROM others" in static.table.columns
-        assert "tsi" in result.rolling[name].columns
+        rolling = result.rolling[name]
+        assert rolling.tsi.notna().all()
+        assert list(rolling.net.columns) == list(static.net.index)

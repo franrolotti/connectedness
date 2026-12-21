@@ -42,7 +42,8 @@ result = (
 )
 
 result.static["revar"].tsi          # static TSI for realized variance
-result.rolling["revar"].head()      # rolling TSI time series
+result.rolling["revar"].tsi         # rolling TSI time series
+result.rolling["revar"].net         # rolling NET spillover per market
 ```
 
 See **[Methodology](methodology.md)** for the formal definitions and the
