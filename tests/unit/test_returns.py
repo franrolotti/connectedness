@@ -65,10 +65,27 @@ def test_log_returns_matches_definition(intraday_prices: pd.DataFrame) -> None:
     np.testing.assert_allclose(_values(rets), expected.to_numpy())
 
 
-def test_log_returns_drops_inf(intraday_prices: pd.DataFrame) -> None:
+@pytest.mark.parametrize("func", [log_returns, pct_returns])
+@pytest.mark.parametrize("bad_price", [0.0, -10.0])
+def test_ratio_returns_reject_non_positive_prices(
+    intraday_prices: pd.DataFrame,
+    func,  # type: ignore[no-untyped-def]
+    bad_price: float,
+) -> None:
     prices = intraday_prices.copy()
-    prices.iloc[5, 0] = -1.0
-    rets = log_returns(prices)
+    prices.iloc[5, 0] = bad_price
+    with pytest.raises(ValueError, match="strictly positive"):
+        func(prices)
+
+
+@pytest.mark.parametrize("func", [log_returns, pct_returns])
+def test_ratio_returns_allow_missing_prices(
+    intraday_prices: pd.DataFrame,
+    func,  # type: ignore[no-untyped-def]
+) -> None:
+    prices = intraday_prices.copy()
+    prices.iloc[5, 0] = np.nan
+    rets = func(prices)
     assert np.isfinite(_values(rets)).all()
 
 
@@ -77,14 +94,6 @@ def test_pct_returns_matches_definition(intraday_prices: pd.DataFrame) -> None:
     expected = (intraday_prices / intraday_prices.shift(1) - 1.0).dropna()
     np.testing.assert_allclose(_values(rets), expected.to_numpy())
     assert "date" in rets.columns
-
-
-def test_pct_returns_drops_zero_denominator(intraday_prices: pd.DataFrame) -> None:
-    prices = intraday_prices.copy()
-    prices.iloc[5, 0] = 0.0
-    rets = pct_returns(prices)
-    assert np.isfinite(_values(rets)).all()
-    assert len(rets) == len(prices) - 2  # the row dividing by zero is dropped
 
 
 def test_simple_returns_is_deprecated_alias(intraday_prices: pd.DataFrame) -> None:
@@ -119,6 +128,17 @@ def test_pipeline_returns_option(intraday_prices: pd.DataFrame, transform: str, 
 def test_pipeline_default_is_price_differences(intraday_prices: pd.DataFrame) -> None:
     pipe = SpilloverPipeline(intraday_prices).compute_returns()
     pd.testing.assert_frame_equal(pipe._rets, price_differences(intraday_prices))
+
+
+@pytest.mark.parametrize("transform", ["log", "pct"])
+def test_pipeline_ratio_returns_reject_negative_prices(
+    intraday_prices: pd.DataFrame, transform: str
+) -> None:
+    prices = intraday_prices.copy()
+    prices.iloc[5, 0] = -10.0
+    pipe = SpilloverPipeline(prices, returns=transform)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="strictly positive"):
+        pipe.compute_returns()
 
 
 def test_pipeline_rejects_unknown_returns(intraday_prices: pd.DataFrame) -> None:

@@ -68,29 +68,60 @@ def price_differences(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.Data
     return _finalize(_sorted(prices).diff(), drop_inf=drop_inf)
 
 
+def _require_positive(prices: pd.DataFrame, transform: str) -> None:
+    """Raise ``ValueError`` if any non-missing price is zero or negative.
+
+    Ratio-based transforms are undefined (``log``) or have a meaningless sign
+    (``pct``) for non-positive prices, and silently dropping those rows would
+    remove whole timestamps, or whole days, from every column.
+    """
+    values = prices.to_numpy(dtype=float)
+    bad = values <= 0  # NaN compares False, so missing values pass through
+    if bad.any():
+        n_bad = int(bad.sum())
+        cols = [str(c) for c in prices.columns[bad.any(axis=0)]]
+        first = prices.index[bad.any(axis=1)].min()
+        raise ValueError(
+            f"{transform} requires strictly positive prices, but found {n_bad} "
+            f"non-positive value(s) in column(s) {cols} (first at {first}). "
+            "Use `price_differences` (returns='diff') for prices that can be "
+            "zero or negative."
+        )
+
+
 def log_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
     """Compute log returns ``r_t = log(P_t) - log(P_{t-1})`` per column.
 
     Behaves like :func:`price_differences` but applies a logarithm first.
-    Non-positive prices produce NaN/inf rows, which are dropped when
-    ``drop_inf=True``.
+    Prices must be strictly positive; use :func:`price_differences` for
+    prices that can be zero or negative.
+
+    Raises
+    ------
+    ValueError
+        If any non-missing price is zero or negative.
     """
-    with np.errstate(divide="ignore", invalid="ignore"):
-        changes = np.log(_sorted(prices)).diff()
+    _require_positive(prices, "log_returns")
+    changes = np.log(_sorted(prices)).diff()
     return _finalize(changes, drop_inf=drop_inf)
 
 
 def pct_returns(prices: pd.DataFrame, *, drop_inf: bool = True) -> pd.DataFrame:
     """Compute percentage (simple) returns ``r_t = P_t / P_{t-1} - 1`` per column.
 
-    Behaves like :func:`price_differences`. A zero previous price produces
-    ``±inf`` or NaN, which are dropped when ``drop_inf=True``; negative
-    prices give returns whose sign is not meaningful, so prefer
-    :func:`price_differences` for electricity prices.
+    Behaves like :func:`price_differences`. Prices must be strictly
+    positive: after a negative price the sign of the return is inverted
+    (``-10 -> 5`` gives ``-1.5``), and a zero price divides by zero. Use
+    :func:`price_differences` for prices that can be zero or negative.
+
+    Raises
+    ------
+    ValueError
+        If any non-missing price is zero or negative.
     """
+    _require_positive(prices, "pct_returns")
     prices = _sorted(prices)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        changes = prices / prices.shift(1) - 1.0
+    changes = prices / prices.shift(1) - 1.0
     return _finalize(changes, drop_inf=drop_inf)
 
 

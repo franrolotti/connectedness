@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   price-change transform used by `compute_returns()`. The default `"diff"`
   keeps results identical to 0.2.x; unknown values raise `ValueError`.
 
+### Changed
+- `log_returns` and `pct_returns` (and `SpilloverPipeline(returns="log" | "pct")`)
+  now raise `ValueError` when any non-missing price is zero or negative.
+  Previously `log_returns` silently dropped those timestamps across every
+  column, which could remove whole days and shift the MHAR lags, and
+  `pct_returns` returned sign-inverted returns after a negative price. Use
+  `price_differences` (`returns="diff"`, the default) for such prices.
+
 ### Deprecated
 - `simple_returns` is a deprecated alias of `price_differences` and emits a
   `DeprecationWarning`. Despite its name it computes differences, not

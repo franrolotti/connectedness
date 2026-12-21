@@ -68,7 +68,9 @@ class SpilloverPipeline:
     :func:`~connectedness.returns.price_differences`), ``"log"``
     (:func:`~connectedness.returns.log_returns`) or ``"pct"``
     (:func:`~connectedness.returns.pct_returns`). Differences are the
-    default because electricity prices can be zero or negative.
+    default because electricity prices can be zero or negative; ``"log"``
+    and ``"pct"`` require strictly positive prices and raise ``ValueError``
+    otherwise.
     """
 
     def __init__(

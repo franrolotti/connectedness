@@ -54,7 +54,8 @@ print(result.rolling["revar"])   # rolling TSI time series
 The first step takes intraday price *differences* `P_t - P_{t-1}` by default,
 because electricity prices can be zero or negative. Pass
 `SpilloverPipeline(prices, returns="log")` or `returns="pct"` for log or
-percentage returns.
+percentage returns; both require strictly positive prices and raise
+`ValueError` if any price is zero or negative.
 
 `auto_pit()` is available as an opt-in alternative that transforms only the
 series whose normality is rejected; the canonical pipeline PITs every series.
