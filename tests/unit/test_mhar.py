@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.model_selection import KFold, TimeSeriesSplit
 
 from connectedness import MHARConfig, build_lags, fit_mhar, mhar_var_coefficients
+from connectedness import mhar as mhar_module
 
 
 def test_build_lags_block_structure() -> None:
@@ -87,3 +91,42 @@ def test_fit_exposes_var_coefs(daily_normal_panel: pd.DataFrame) -> None:
     fit = fit_mhar(x, y, cfg)
     np.testing.assert_array_equal(fit.phi1, fit.var_coefs[0])
     np.testing.assert_allclose(fit.var_coefs, mhar_var_coefficients(fit.coef, cfg))
+
+
+def test_cv_strategy_defaults_to_kfold() -> None:
+    assert MHARConfig().cv_strategy == "kfold"
+    assert MHARConfig.fast_preset().cv_strategy == "kfold"
+
+
+def test_cv_strategy_rejects_unknown_value() -> None:
+    with pytest.raises(ValueError, match="cv_strategy"):
+        MHARConfig(cv_strategy="shuffle")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("strategy", "expected"),
+    [("kfold", KFold), ("timeseries", TimeSeriesSplit)],
+)
+def test_fit_mhar_uses_requested_cv_splitter(
+    daily_normal_panel: pd.DataFrame,
+    monkeypatch: pytest.MonkeyPatch,
+    strategy: str,
+    expected: type,
+) -> None:
+    seen: list[object] = []
+    original = mhar_module.MultiTaskLassoCV
+
+    def spy(*args: object, **kwargs: object) -> object:
+        seen.append(kwargs["cv"])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(mhar_module, "MultiTaskLassoCV", spy)
+    cfg = dataclasses.replace(MHARConfig.fast_preset(), cv_strategy=strategy)
+    xy = build_lags(daily_normal_panel, cfg)
+    x = xy.drop(columns=daily_normal_panel.columns).to_numpy()
+    y = xy[daily_normal_panel.columns].to_numpy()
+    fit = fit_mhar(x, y, cfg)
+    assert len(seen) == 1
+    assert isinstance(seen[0], expected)
+    assert seen[0].get_n_splits() == cfg.cv_folds  # type: ignore[attr-defined]
+    assert fit.alpha in cfg.alpha_grid

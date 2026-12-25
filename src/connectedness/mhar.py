@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 from sklearn.linear_model import MultiTaskLasso, MultiTaskLassoCV
-from sklearn.model_selection import KFold
+from sklearn.model_selection import KFold, TimeSeriesSplit
 
 SEED = 12345
 
@@ -24,6 +25,13 @@ class MHARConfig:
     cv_folds
         Number of CV folds for `MultiTaskLassoCV`. Ignored when ``fixed_alpha``
         is supplied.
+    cv_strategy
+        How the CV folds are built. ``"kfold"`` (default) uses shuffled
+        ``KFold``, as in the original research code: training folds can
+        contain observations that come after the validation fold, so future
+        information leaks into the choice of ``alpha``. ``"timeseries"`` uses
+        ``TimeSeriesSplit``, where every validation fold comes after its
+        training data. See the methodology notes.
     alpha_grid
         Candidate regularization strengths.
     max_iter, tol
@@ -31,7 +39,7 @@ class MHARConfig:
     n_jobs
         Parallelism for CV.
     seed
-        Random state for the KFold split.
+        Random state for the KFold split (unused with ``"timeseries"``).
     fast
         If True, use a coarser CV (3 folds, 12 alphas) and looser solver
         tolerance — useful for rolling-window fits.
@@ -41,6 +49,7 @@ class MHARConfig:
     weekly_window: int = 7
     monthly_window: int = 30
     cv_folds: int = 5
+    cv_strategy: Literal["kfold", "timeseries"] = "kfold"
     alpha_grid: tuple[float, ...] = field(
         default_factory=lambda: tuple(np.logspace(-4, 1, 60).tolist())
     )
@@ -49,6 +58,12 @@ class MHARConfig:
     n_jobs: int = -1
     seed: int = SEED
     fast: bool = False
+
+    def __post_init__(self) -> None:
+        if self.cv_strategy not in ("kfold", "timeseries"):
+            raise ValueError(
+                f"cv_strategy must be 'kfold' or 'timeseries', got {self.cv_strategy!r}"
+            )
 
     @classmethod
     def fast_preset(cls) -> MHARConfig:
@@ -189,9 +204,14 @@ def fit_mhar(
 
     The daily / weekly / monthly coefficient blocks are mapped to the lag
     matrices of the restricted VAR(p) via :func:`mhar_var_coefficients`.
+    The CV folds follow ``config.cv_strategy``.
     """
     cfg = config or MHARConfig()
-    cv = KFold(n_splits=cfg.cv_folds, shuffle=True, random_state=cfg.seed)
+    cv: KFold | TimeSeriesSplit
+    if cfg.cv_strategy == "timeseries":
+        cv = TimeSeriesSplit(n_splits=cfg.cv_folds)
+    else:
+        cv = KFold(n_splits=cfg.cv_folds, shuffle=True, random_state=cfg.seed)
     model = MultiTaskLassoCV(
         cv=cv,
         alphas=list(cfg.alpha_grid),
