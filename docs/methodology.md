@@ -73,6 +73,30 @@ jointly across equations via $\ell_1$-regularized multi-task least squares
 $\Sigma = \frac{1}{T} \hat U^\top \hat U$ is the empirical second moment of
 in-sample residuals.
 
+### Choosing the LASSO penalty: cross-validation and time ordering
+
+The penalty $\alpha$ is chosen by $K$-fold cross-validation over a grid
+(`MHARConfig.alpha_grid`, $K$ = `cv_folds`). By default (`cv_strategy="kfold"`)
+the folds are drawn with a shuffled `KFold`, which is what the original research
+code does, so results replicate it.
+
+Shuffling ignores the time order. A training fold usually contains observations
+from after the validation fold, so information from the future leaks into the
+choice of $\alpha$. With persistent series such as realized (co)variances,
+neighbouring days are close substitutes, so the validation error is too
+optimistic. Smaller penalties look better than they would out of sample, and the
+chosen $\alpha$ tends to be too small, so the model is under-regularised. That
+feeds into the implied VAR and so into the static index and the rolling TSI,
+whose windows all use the full-sample $\alpha$.
+
+`cv_strategy="timeseries"` uses `sklearn.model_selection.TimeSeriesSplit`
+instead: the sample is cut into $K + 1$ consecutive blocks, and fold $k$ trains
+on blocks $1, \dots, k$ and validates on block $k + 1$, so every validation
+fold comes after its training data. It is not the default, so that existing
+results stay reproducible. Comparing the $\alpha$ (`SpilloverResult.alpha`) and
+the indices under both strategies shows how sensitive a given application is to
+this choice.
+
 ### Implied VAR(30)
 
 The MHAR is a restricted VAR in levels. Expanding the weekly and monthly

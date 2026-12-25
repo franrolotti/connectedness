@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -218,3 +220,15 @@ def test_rolling_parallel_matches_serial(daily_var_panel: pd.DataFrame) -> None:
     parallel = rolling_spillover(daily_var_panel, window=400, config=cfg, alpha=0.02, n_jobs=2)
     pd.testing.assert_frame_equal(serial.pairwise, parallel.pairwise)
     pd.testing.assert_series_equal(serial.tsi, parallel.tsi)
+
+
+def test_static_and_rolling_spillover_run_with_timeseries_cv(
+    daily_normal_panel: pd.DataFrame,
+) -> None:
+    cfg = dataclasses.replace(MHARConfig.fast_preset(), cv_strategy="timeseries")
+    static = static_spillover(daily_normal_panel, cfg)
+    assert 0.0 <= static.tsi <= 100.0
+    np.testing.assert_allclose(static.theta_normalized.sum(axis=1), np.ones(3), atol=1e-10)
+    rolling = rolling_spillover(daily_normal_panel, window=120, config=cfg)
+    assert rolling.alpha == static.alpha
+    assert rolling.tsi.between(0.0, 100.0).all()

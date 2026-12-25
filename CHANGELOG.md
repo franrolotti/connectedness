@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `MHARConfig.cv_strategy`: `"kfold"` (default, shuffled `KFold` as in the
+  research code) or `"timeseries"` (`TimeSeriesSplit`, so every validation
+  fold comes after its training data). The methodology notes explain how
+  shuffled CV leaks future information into the choice of the LASSO penalty
+  (#2).
+
 ## [0.4.0a1] - 2026-12-21
 
 ### Internal
