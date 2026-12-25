@@ -130,3 +130,12 @@ def test_fit_mhar_uses_requested_cv_splitter(
     assert isinstance(seen[0], expected)
     assert seen[0].get_n_splits() == cfg.cv_folds  # type: ignore[attr-defined]
     assert fit.alpha in cfg.alpha_grid
+
+
+def test_make_fit_raises_on_non_finite_residuals() -> None:
+    n = 2
+    x = np.full((10, 3 * n), 1e200)
+    y = np.zeros((10, n))
+    coef = np.full((n, 3 * n), 1e200)
+    with pytest.raises(FloatingPointError, match="not finite"):
+        mhar_module._make_fit(x, y, coef, np.zeros(n), 0.1, MHARConfig())

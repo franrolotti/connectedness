@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shuffled CV leaks future information into the choice of the LASSO penalty
   (#2).
 
+### Fixed
+- macOS: no more spurious `RuntimeWarning: divide by zero encountered in
+  matmul` from the MHAR residuals with numpy < 2.3.5 linked against Apple
+  Accelerate. The matmul runs under `np.errstate` and the residuals and
+  `Sigma` are checked for finiteness instead, so a real overflow raises
+  `FloatingPointError` (#16).
+
+### Internal
+- CI runs the test matrix on macOS again (#16).
+
 ## [0.4.0a1] - 2026-12-21
 
 ### Internal

@@ -183,8 +183,17 @@ def _make_fit(
     cfg: MHARConfig,
 ) -> MHARFit:
     var_coefs = mhar_var_coefficients(coef, cfg)
-    residuals = Y - (X @ coef.T + intercept)
-    sigma = residuals.T @ residuals / residuals.shape[0]
+    # numpy < 2.3.5 linked against Apple Accelerate raises spurious
+    # floating-point flags in matmul ("divide by zero encountered in matmul")
+    # on finite inputs with correct results. Silence the flags and check the
+    # outputs instead, so a genuine overflow still fails loudly.
+    with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+        residuals = Y - (X @ coef.T + intercept)
+        sigma = residuals.T @ residuals / residuals.shape[0]
+    if not (np.isfinite(residuals).all() and np.isfinite(sigma).all()):
+        raise FloatingPointError(
+            "MHAR residuals or their covariance are not finite; check the scale of the inputs"
+        )
     return MHARFit(
         phi1=var_coefs[0],
         var_coefs=var_coefs,
