@@ -8,7 +8,7 @@ version = "0.4.0a1"
 description = "Diebold-Yilmaz connectedness and volatility spillover indices in Python."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     { name = "Francisco Rolotti" },
 ]
@@ -28,9 +28,10 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering",
 ]
 dependencies = [
@@ -73,7 +74,7 @@ include = ["src/connectedness", "tests", "README.md", "LICENSE", "CHANGELOG.md",
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -83,7 +84,7 @@ select = ["E", "F", "I", "B", "UP", "NPY", "PD", "SIM", "RUF"]
 "tests/**" = ["B018", "PD"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 strict = true
 files = ["src/connectedness"]
 plugins = []
@@ -96,7 +97,12 @@ ignore_missing_imports = true
 minversion = "8.0"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # matplotlib 3.8 (our floor) calls pyparsing APIs that newer pyparsing deprecates;
+    # only reached in the minimum-versions CI job.
+    "ignore:'enablePackrat' deprecated:DeprecationWarning",
+]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "regression: golden-value regression tests",
