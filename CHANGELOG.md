@@ -21,8 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Sigma` are checked for finiteness instead, so a real overflow raises
   `FloatingPointError` (#16).
 
+### Changed
+- **Python 3.10 is no longer supported** (end of life October 2026):
+  `requires-python = ">=3.11"`. Python 3.13 and 3.14 are now tested and
+  listed in the classifiers (#15).
+
 ### Internal
 - CI runs the test matrix on macOS again (#16).
+- CI: test matrix is Python 3.11–3.14 on Ubuntu and macOS; a new job runs
+  the tests against the lowest versions allowed by `pyproject.toml`
+  (`uv --resolution lowest-direct`); the build job runs `twine check` and
+  imports the wheel from a clean environment. Actions bumped to their
+  Node 24 releases, and Dependabot keeps GitHub Actions and `uv.lock` up
+  to date (#15).
 
 ## [0.4.0a1] - 2026-12-21
 
